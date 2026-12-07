@@ -4,7 +4,7 @@ import { toLocalDate } from './dates';
 import { decryptKey, encryptKey, type VaultData } from './keyVault';
 
 /** 使用モデル名(1か所で管理)。設定画面の上書き値が優先される。未設定なら "__SET_ME__" にしてAIを無効化する */
-export const GEMINI_MODEL = 'gemini-3.6-flash';
+export const GEMINI_MODEL = 'gemini-3.5-flash';
 const UNSET = '__SET_ME__';
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
 

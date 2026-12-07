@@ -77,7 +77,7 @@ export function SettingsScreen({ data, persisted }: { data: AppData; persisted: 
 }
 
 function AiSettings() {
-  const [key, setKey] = useState(aiStore.getKey());
+  const [key, setKey] = useState(''); // 新しいキーを入力するときだけ使う。保存済みのキーを欄に表示しない(モデル変更などで上書き・削除しないため)
   const [model, setModel] = useState(aiStore.getModelOverride());
   const [consent, setConsent] = useState(aiStore.hasConsent());
   const [note, setNote] = useState('');
@@ -105,7 +105,7 @@ function AiSettings() {
               setBusy(true);
               const ok = await aiStore.unlock(pass);
               setBusy(false);
-              if (ok) { setKey(aiStore.getKey()); setPass(''); setNote('ロックを解除しました。'); } else setNote('パスフレーズが違います。');
+              if (ok) { setPass(''); setNote('ロックを解除しました。'); } else setNote('パスフレーズが違います。');
               refresh();
             }}>{busy ? '解除中…' : 'ロック解除'}</button>
             <button className="danger" onClick={() => {
@@ -116,22 +116,24 @@ function AiSettings() {
         </>
       ) : (
         <>
-          <label>APIキー(この端末内にのみ保存。バックアップには含まれません)</label>
-          <input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder="AIza..." />
+          <label>APIキー(バックアップには含まれません)。現在: {aiStore.getKey() ? '設定済み' : '未設定'}</label>
+          <input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)}
+            placeholder={aiStore.getKey() ? '変更する場合だけ、新しいキーを入力' : 'AIza...'} />
         </>
       )}
-      <label>モデル名(空欄なら既定値 {GEMINI_MODEL})</label>
+      <label>モデル名(空欄なら既定値 {GEMINI_MODEL})。キーとは別に保存されます</label>
       <input value={model} onChange={(e) => setModel(e.target.value)} placeholder={GEMINI_MODEL} />
+      <button className="sub" style={{ width: '100%', marginTop: 8 }} onClick={() => { aiStore.setModelOverride(model.trim()); setNote('モデル名を保存しました。APIキーは変更していません。'); refresh(); }}>モデル名を保存</button>
       {!locked && (
         <>
           <div className="row" style={{ marginTop: 8 }}>
-            <button onClick={() => {
-              aiStore.setKey(key.trim()); aiStore.setModelOverride(model.trim());
+            <button disabled={!key.trim()} onClick={() => {
+              aiStore.setKey(key.trim()); setKey('');
               setNote(aiStore.hasVault()
-                ? 'AI設定を反映しました。暗号化保存したキーは更新されていません。キーを変えた場合は、下で「暗号化して保存」をやり直してください。'
-                : 'AI設定を反映しました。キーは、アプリを閉じると消えます。残すには、下で「暗号化して保存」してください。');
+                ? 'キーを反映しました。暗号化保存したキーは更新されていません。キーを変えた場合は、下で「暗号化して保存」をやり直してください。'
+                : 'キーを反映しました。キーは、アプリを閉じると消えます。残すには、下で「暗号化して保存」してください。');
               refresh();
-            }}>反映</button>
+            }}>キーを反映</button>
             <button className="danger" onClick={() => { aiStore.setKey(''); setKey(''); setNote('APIキーを削除しました。'); refresh(); }}>キー削除</button>
           </div>
           <h3>この端末に暗号化して保存(任意)</h3>
@@ -140,13 +142,13 @@ function AiSettings() {
           <p className="muted">パスフレーズで暗号化して保存します(8文字以上)。暗号化が守るのは「保存されている間」だけで、アプリの使用中は守れません。10分以上アプリを離れて戻るとロックされ、パスフレーズが必要になります。パスフレーズを忘れると復元できないため、その場合はキーを削除して入力し直してください。</p>
           <input type="password" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="パスフレーズ" />
           <div className="row" style={{ marginTop: 8 }}>
-            <button disabled={busy || !key.trim()} onClick={async () => {
+            <button disabled={busy || (!key.trim() && !aiStore.getKey())} onClick={async () => {
               if (pass.length < 8) { setNote('パスフレーズは8文字以上にしてください。'); return; }
               setBusy(true);
               try {
-                aiStore.setKey(key.trim());
+                if (key.trim()) aiStore.setKey(key.trim()); // 入力欄が空なら、いま使っているキーをそのまま保存する
                 await aiStore.saveEncrypted(pass);
-                setPass(''); setNote('暗号化して保存しました。');
+                setKey(''); setPass(''); setNote('暗号化して保存しました。');
               } catch (e) { setNote(`暗号化に失敗しました: ${(e as Error).message}`); }
               setBusy(false); refresh();
             }}>{busy ? '処理中…' : '暗号化して保存'}</button>
