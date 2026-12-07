@@ -1,0 +1,313 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light" />
+    <link rel="icon" href="data:," />
+    <title>PFCアプリ ホーム見本モック</title>
+    <style>
+      :root {
+        --green: #177245;
+        --orange: #D96C00;
+        --orange-text: #B85C00;
+        --ink: #14181A;
+        --sub: #6E767C;
+        --disabled: #7C858B;
+        --line: #ECECEA;
+        --track: #EFEFED;
+        --page-bg: #EDEDEA;
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        background: var(--page-bg);
+        font-family: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+        -webkit-font-smoothing: antialiased;
+        min-height: 100vh;
+        display: flex;
+        align-items: flex-start;
+        justify-content: center;
+        padding: 28px 12px 40px;
+      }
+
+      /* ---------- 端末フレーム ---------- */
+      .phone {
+        width: 320px;
+        max-width: 94vw;
+        background: #fff;
+        border: 1px solid #D9D9D5;
+        border-radius: 30px;
+        overflow: hidden;
+        display: flex;
+        flex-direction: column;
+      }
+      .screen {
+        padding: 22px 20px 6px;
+      }
+
+      /* ---------- 共通 ---------- */
+      .hairline { border: 0; border-top: 1px solid var(--line); margin: 0; }
+      .sub { color: var(--sub); font-size: 12px; }
+      button {
+        font: inherit;
+        background: none;
+        border: 0;
+        padding: 0;
+        cursor: pointer;
+        color: inherit;
+      }
+      .link {
+        color: var(--green);
+        font-size: 13px;
+        font-weight: 600;
+        min-height: 36px;
+        display: inline-flex;
+        align-items: center;
+        padding: 0 2px;
+      }
+
+      /* ---------- 1. ヘッダー ---------- */
+      .head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 20px;
+      }
+      .head .date { color: var(--sub); font-size: 12px; }
+      .head .ai { color: var(--green); font-size: 12px; font-weight: 700; }
+
+      /* ---------- 2. 残りカロリー ---------- */
+      .kcal-label { color: var(--sub); font-size: 12px; margin-bottom: 2px; }
+      .kcal-big {
+        font-size: 44px;
+        font-weight: 700;
+        line-height: 1.1;
+        letter-spacing: -0.01em;
+      }
+      .kcal-big .unit { font-size: 15px; font-weight: 600; color: var(--sub); margin-left: 4px; }
+      .bar {
+        background: var(--track);
+        border-radius: 2px;
+        overflow: hidden;
+      }
+      .bar > i { display: block; height: 100%; background: var(--green); border-radius: 2px; }
+      .bar > i.warn { background: var(--orange); }
+      .bar-lg { height: 4px; margin: 10px 0 8px; }
+      .kcal-note { color: var(--sub); font-size: 12px; margin-bottom: 18px; }
+
+      /* ---------- 3. PFC ---------- */
+      .pfc-row { padding: 10px 0 12px; }
+      .pfc-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 7px;
+      }
+      .pfc-name { font-size: 13px; font-weight: 600; }
+      .pfc-val { font-size: 13px; }
+      .pfc-val .remain { color: var(--sub); font-size: 12px; margin-left: 6px; }
+      .pfc-val.warn { color: var(--orange-text); font-weight: 700; }
+      .pfc-val.warn .remain { color: var(--orange-text); font-size: 12px; margin-left: 6px; font-weight: 700; }
+      .bar-sm { height: 3px; }
+      .micro {
+        color: var(--sub);
+        font-size: 12px;
+        padding: 10px 0 2px;
+      }
+
+      /* ---------- 4. 進捗の行 ---------- */
+      .action-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 6px 0;
+        font-size: 13px;
+      }
+
+      /* ---------- 5. 今日の食事 ---------- */
+      .meals-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2px;
+      }
+      .meals-head h2 { font-size: 15px; font-weight: 700; margin: 0; }
+      .meal { padding: 10px 0 12px; }
+      .meal-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        margin-bottom: 3px;
+      }
+      .meal-name { font-size: 13px; font-weight: 700; }
+      .meal-kcal { font-size: 13px; font-weight: 600; }
+      .meal-kcal .unit { font-size: 11px; color: var(--sub); font-weight: 400; margin-left: 2px; }
+      .meal-items { color: var(--sub); font-size: 12px; line-height: 1.6; }
+
+      /* ---------- 7. タブバー ---------- */
+      .tabbar {
+        border-top: 1px solid var(--line);
+        display: flex;
+        padding: 8px 6px 14px;
+        margin-top: 4px;
+      }
+      .tab {
+        flex: 1;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 3px;
+        min-height: 44px;
+        justify-content: center;
+        color: var(--disabled);
+        font-size: 10px;
+      }
+      .tab svg { width: 22px; height: 22px; display: block; }
+      .tab.active { color: var(--green); font-weight: 700; }
+    </style>
+  </head>
+  <body>
+    <div class="phone" role="img" aria-label="PFCアプリのホーム画面モック。残りカロリー600キロカロリー、脂質は目標を超過。">
+      <div class="screen">
+
+        <!-- 1. ヘッダー -->
+        <div class="head">
+          <span class="date">12月7日（日）</span>
+          <span class="ai">AI解析 残り 8回</span>
+        </div>
+
+        <!-- 2. 残りカロリー -->
+        <div class="kcal-label">残りカロリー</div>
+        <div class="kcal-big">600<span class="unit">kcal</span></div>
+        <div class="bar bar-lg"><i style="width:77%"></i></div>
+        <div class="kcal-note">摂取 2,032 / 目標 2,632 kcal</div>
+
+        <hr class="hairline" />
+
+        <!-- 3. PFC -->
+        <div class="pfc-row">
+          <div class="pfc-top">
+            <span class="pfc-name">たんぱく質</span>
+            <span class="pfc-val">65.3 / 135g<span class="remain">あと 69.7g</span></span>
+          </div>
+          <div class="bar bar-sm"><i style="width:48%"></i></div>
+        </div>
+        <hr class="hairline" />
+        <div class="pfc-row">
+          <div class="pfc-top">
+            <span class="pfc-name">脂質</span>
+            <span class="pfc-val warn">82.4 / 73g<span class="remain">超過</span></span>
+          </div>
+          <div class="bar bar-sm"><i class="warn" style="width:100%"></i></div>
+        </div>
+        <hr class="hairline" />
+        <div class="pfc-row">
+          <div class="pfc-top">
+            <span class="pfc-name">炭水化物</span>
+            <span class="pfc-val">251.8 / 359g<span class="remain">あと 107.2g</span></span>
+          </div>
+          <div class="bar bar-sm"><i style="width:70%"></i></div>
+        </div>
+        <div class="micro">食物繊維 12.3 / 37g ・ 塩分 4.7 / 7.5g</div>
+
+        <hr class="hairline" />
+
+        <!-- 4. 進捗 -->
+        <div class="action-row">
+          <span>進捗の判定日です</span>
+          <button class="link" type="button">判定する ›</button>
+        </div>
+
+        <hr class="hairline" />
+
+        <!-- 5. 今日の食事 -->
+        <div class="meals-head">
+          <h2>今日の食事</h2>
+          <button class="link" type="button">＋ 記録</button>
+        </div>
+
+        <div class="meal">
+          <div class="meal-top">
+            <span class="meal-name">朝</span>
+            <span class="meal-kcal">441<span class="unit">kcal</span></span>
+          </div>
+          <div class="meal-items">フランスパン、オリーブオイル</div>
+        </div>
+        <hr class="hairline" />
+        <div class="meal">
+          <div class="meal-top">
+            <span class="meal-name">昼</span>
+            <span class="meal-kcal">669<span class="unit">kcal</span></span>
+          </div>
+          <div class="meal-items">パスタ、オリーブオイル</div>
+        </div>
+        <hr class="hairline" />
+        <div class="meal">
+          <div class="meal-top">
+            <span class="meal-name">夜</span>
+            <span class="meal-kcal">881<span class="unit">kcal</span></span>
+          </div>
+          <div class="meal-items">黒米ご飯、鮭の塩焼き、煮物、かき玉スープ、牛乳</div>
+        </div>
+
+        <hr class="hairline" />
+
+        <!-- 6. 体重 -->
+        <div class="action-row">
+          <span>体重 67.7 kg（11/24）</span>
+          <button class="link" type="button">記録 ›</button>
+        </div>
+
+      </div>
+
+      <!-- 7. タブバー -->
+      <nav class="tabbar" aria-label="メインタブ">
+        <button class="tab active" type="button" aria-current="page">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 11.2 12 4l8 7.2" />
+            <path d="M6.5 9.5V20h11V9.5" />
+            <path d="M10 20v-5.5h4V20" />
+          </svg>
+          ホーム
+        </button>
+        <button class="tab" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M7 3v7" />
+            <path d="M4.5 3v4a2.5 2.5 0 0 0 5 0V3" />
+            <path d="M7 12.5V21" />
+            <path d="M17.5 3c1.8 2 2.4 5.4 1.2 8.2-.4 1-1.2 1.6-1.2 2.8V21" />
+            <path d="M17.5 3v18" opacity="0" />
+          </svg>
+          食事
+        </button>
+        <button class="tab" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="4.5" y="3" width="15" height="18" rx="2.5" />
+            <path d="M9.5 7h5" />
+            <path d="M8.5 15.5h.01M15.5 15.5h.01" stroke-width="2.4" />
+          </svg>
+          体組成
+        </button>
+        <button class="tab" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M4 4v16h16" />
+            <path d="M8.5 16v-5" />
+            <path d="M12.5 16V8" />
+            <path d="M16.5 16v-8.5" />
+          </svg>
+          グラフ
+        </button>
+        <button class="tab" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="3.2" />
+            <path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1" />
+          </svg>
+          設定
+        </button>
+      </nav>
+    </div>
+  </body>
+</html>

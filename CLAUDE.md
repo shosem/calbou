@@ -3,6 +3,11 @@
 React 19 + Vite + Dexie(IndexedDB)の静的PWA。サーバーなし。利用者が各自のGemini APIキーを持ち込む(BYOK)形で、Xなどで一般公開する。
 公開先: https://calbou.shosem.com (GitHub Pages、`main` へのpushで自動デプロイ)。仕様の元: `claude-prompt-v2.md`。
 
+## 参照ドキュメント(`docs/`)
+- `docs/byok-api-key-security-summary.md`:APIキーの暗号化・XSS・CSP・免責の設計の根拠(脅威モデル、残存リスク、採用しなかった案)。下の制約は、この結論を要約したもの。セキュリティに関わる変更の前に読む。
+- `docs/ui-redesign-spec.md`:UIリデザインの仕様(デザイントークン、画面ごとのルール、受け入れチェック)。画面の見た目を変えるときは、これに従う。
+- `docs/ui-redesign-home-mock.html`:ホーム画面の確定デザインの見本。仕様書と食い違う寸法・色は、仕様書を優先する。
+
 ## 絶対に守る制約(変更・UI改修・機能追加のすべてで)
 
 1. **無料で収める。** 課金が発生する構成を入れない。
