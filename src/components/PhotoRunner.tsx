@@ -4,6 +4,7 @@ import { aiUnavailableReason } from '../lib/gemini';
 import { resizeToJpegBase64 } from '../lib/image';
 import { startTask, useTask, type TaskKind, type TaskTab } from '../lib/aiTask';
 import { ConsentCard, useAiStatus } from './AiPanel';
+import { UnlockCard, useKeyVersion } from './Guide';
 
 type Img = { mimeType: string; data: string };
 
@@ -13,6 +14,7 @@ export function PhotoRunner({ notice, kind, label, doneLabel, tab, run, onStarte
   run: (img: Img) => Promise<unknown>; onStarted: () => void; onCancel: () => void;
 }) {
   const [, force] = useState(0);
+  useKeyVersion();
   const status = useAiStatus();
   const task = useTask();
   const [busy, setBusy] = useState(false);
@@ -21,7 +23,7 @@ export function PhotoRunner({ notice, kind, label, doneLabel, tab, run, onStarte
   const fileRef = useRef<HTMLInputElement>(null);
 
   const why = aiUnavailableReason();
-  if (why === 'locked') return <p className="warn">APIキーはロック中です。設定画面でパスフレーズを入力して解除してください。手入力は使えます。</p>;
+  if (why === 'locked') return <UnlockCard onCancel={onCancel} extra="(解除しない場合も、手入力は使えます)" />;
   if (why === 'no_key' || why === 'no_model') return <p className="warn">AI機能を使うには、設定画面でGemini APIキー{why === 'no_model' ? 'とモデル名' : ''}を入力してください。手入力は使えます。</p>;
   if (why === 'no_consent') return <ConsentCard onAgree={() => force((x) => x + 1)} onDecline={onCancel} />;
   if (!status.guard.ok) return <p className="warn">{status.guard.reason === 'limit' ? '本日の上限に達しました。手入力は使えます。' : '本日はAI解析を停止中です(無料枠の上限)。手入力は使えます。設定画面で停止状態を解除できます。'}</p>;

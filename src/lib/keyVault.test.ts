@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { decryptKey, encryptKey } from './keyVault';
-import { aiStore, aiUnavailableReason } from './gemini';
+import { aiStore, aiUnavailableReason, subscribeKey } from './gemini';
 
 const mem = new Map<string, string>();
 (globalThis as any).localStorage = {
@@ -60,6 +60,19 @@ describe('aiStore の暗号化保存', () => {
     aiStore.setKey('k2');
     aiStore.lock();
     expect(aiStore.getKey()).toBe('k2');
+  });
+  it('ロック・解除・削除で画面へ通知される', async () => {
+    let n = 0;
+    const off = subscribeKey(() => n++);
+    aiStore.setKey('k4'); // +1
+    await aiStore.saveEncrypted('passphrase1'); // +1
+    aiStore.lock(); // +1
+    await aiStore.unlock('passphrase1'); // +1
+    aiStore.setKey(''); // +1
+    off();
+    expect(n).toBe(5);
+    aiStore.setKey('x');
+    expect(n).toBe(5); // 購読解除後は増えない
   });
   it('setKey("") で暗号化保存も削除される', async () => {
     aiStore.setKey('k3');

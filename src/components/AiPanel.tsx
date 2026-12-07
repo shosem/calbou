@@ -10,6 +10,7 @@ import { resizeToJpegBase64 } from '../lib/image';
 import { clearTask, retryTask, startTask, useConsume, useTask } from '../lib/aiTask';
 import { toLocalDate } from '../lib/dates';
 import { ItemForm } from './ItemForm';
+import { UnlockCard, useKeyVersion } from './Guide';
 import { f1 } from './ui';
 
 export const CONSENT_TEXT = '無料枠では、送信した写真・文章を Google が製品の改善等に利用します(人間のレビュアーが内容を見る場合があります)。個人が特定される内容を送らないでください。記録データ自体は端末内にのみ保存され、送信されるのは解析リクエスト(写真・文章)だけです。';
@@ -39,6 +40,7 @@ export function AiPanel({ mode, date, category, onStarted, onCancel }: {
   mode: 'photo' | 'text'; date: string; category: Category; onStarted: () => void; onCancel: () => void;
 }) {
   const [, force] = useState(0);
+  useKeyVersion();
   const status = useAiStatus();
   const task = useTask();
   const [text, setText] = useState('');
@@ -48,7 +50,7 @@ export function AiPanel({ mode, date, category, onStarted, onCancel }: {
   const [fileName, setFileName] = useState('');
 
   const why = aiUnavailableReason();
-  if (why === 'locked') return <p className="warn">APIキーはロック中です。設定画面でパスフレーズを入力して解除してください。手入力・マイ食品・履歴は使えます。</p>;
+  if (why === 'locked') return <UnlockCard onCancel={onCancel} extra="(解除しない場合も、手入力・マイ食品・履歴は使えます)" />;
   if (why === 'no_key' || why === 'no_model') return <p className="warn">AI機能を使うには、設定画面でGemini APIキー{why === 'no_model' ? 'とモデル名' : ''}を入力してください。手入力・マイ食品・履歴は使えます。</p>;
   if (why === 'no_consent') return <ConsentCard onAgree={() => force((x) => x + 1)} onDecline={onCancel} />;
   if (!status.guard.ok) return <p className="warn">{status.guard.reason === 'limit' ? '本日の上限に達しました。手入力・マイ食品は使えます。' : '本日はAI解析を停止中です(無料枠の上限)。手入力・マイ食品は使えます。設定画面で停止状態を解除できます。'}</p>;

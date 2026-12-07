@@ -7,7 +7,7 @@ import type { AppData } from './useAppData';
 import { ProfileGoalForm } from './ProfileGoalForm';
 import { f1 } from './ui';
 import { CONSENT_TEXT, useAiStatus } from './AiPanel';
-import { KeyGuide, TermsBody } from './Guide';
+import { KeyGuide, TermsBody, useKeyVersion } from './Guide';
 import { DAILY_AI_LIMIT, clearStopped } from '../lib/aiGuard';
 import { GEMINI_MODEL, aiStore } from '../lib/gemini';
 import { toLocalDate } from '../lib/dates';
@@ -85,6 +85,7 @@ function AiSettings() {
   const [busy, setBusy] = useState(false);
   const [, setRev] = useState(0);
   const refresh = () => setRev((n) => n + 1);
+  useKeyVersion(); // 他の画面でロック解除・ロックされたときも表示を更新する
   const locked = aiStore.isLocked();
   const st = useAiStatus();
   return (
@@ -124,7 +125,13 @@ function AiSettings() {
       {!locked && (
         <>
           <div className="row" style={{ marginTop: 8 }}>
-            <button onClick={() => { aiStore.setKey(key.trim()); aiStore.setModelOverride(model.trim()); setNote('AI設定を保存しました。'); refresh(); }}>保存</button>
+            <button onClick={() => {
+              aiStore.setKey(key.trim()); aiStore.setModelOverride(model.trim());
+              setNote(aiStore.hasVault()
+                ? 'AI設定を反映しました。暗号化保存したキーは更新されていません。キーを変えた場合は、下で「暗号化して保存」をやり直してください。'
+                : 'AI設定を反映しました。キーは、アプリを閉じると消えます。残すには、下で「暗号化して保存」してください。');
+              refresh();
+            }}>反映</button>
             <button className="danger" onClick={() => { aiStore.setKey(''); setKey(''); setNote('APIキーを削除しました。'); refresh(); }}>キー削除</button>
           </div>
           <h3>この端末に暗号化して保存(任意)</h3>
@@ -154,7 +161,9 @@ function AiSettings() {
       <h3>データ送信への同意</h3>
       <p className="muted">{CONSENT_TEXT}</p>
       <p className="muted">現在: {consent ? '同意済み' : '未同意(AI機能は無効)'}</p>
-      {consent && <button className="sub small" onClick={() => { aiStore.setConsent(false); setConsent(false); }}>同意を取り消す</button>}
+      {consent
+        ? <button className="sub small" onClick={() => { aiStore.setConsent(false); setConsent(false); }}>同意を取り消す</button>
+        : <button onClick={() => { aiStore.setConsent(true); setConsent(true); setNote('同意しました。AI入力を、そのまま使えます。'); }}>上の内容に同意する</button>}
       {note && <p className="warn">{note}</p>}
     </div>
   );

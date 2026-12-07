@@ -1,6 +1,34 @@
-import { useState } from 'react';
-import { aiStore } from '../lib/gemini';
+import { useState, useSyncExternalStore } from 'react';
+import { aiStore, getKeyVersion, subscribeKey } from '../lib/gemini';
 import { AI_STUDIO_URL, KEY_GUIDE_NOTES, KEY_STEPS, TERMS_CHECK_LABEL, TERMS_SECTIONS, termsStore } from '../lib/legalText';
+
+/** APIキーの状態(ロック・解除・保存・削除)が変わったら、呼び出した画面を再描画する */
+export const useKeyVersion = () => useSyncExternalStore(subscribeKey, getKeyVersion);
+
+/** ロック中のAPIキーを、パスフレーズでその場で解除する(AI機能の画面・設定画面で共用) */
+export function UnlockCard({ onCancel, extra }: { onCancel?: () => void; extra?: string }) {
+  const [pass, setPass] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const submit = async () => {
+    setBusy(true); setErr('');
+    const ok = await aiStore.unlock(pass);
+    setBusy(false);
+    if (ok) setPass(''); else setErr('パスフレーズが違います。');
+  };
+  return (
+    <div>
+      <p className="warn">APIキーはロック中です。パスフレーズを入力すると、AI機能を使えます。{extra}</p>
+      <input type="password" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)}
+        onKeyDown={(e) => { if (e.key === 'Enter' && pass && !busy) submit(); }} placeholder="パスフレーズ" />
+      {err && <p className="over">{err}</p>}
+      <div className="row" style={{ marginTop: 8 }}>
+        {onCancel && <button className="sub" onClick={onCancel}>キャンセル</button>}
+        <button disabled={busy || !pass} onClick={submit}>{busy ? '解除中…' : 'ロック解除'}</button>
+      </div>
+    </div>
+  );
+}
 
 /** iPhone/iPad でホーム画面アプリ以外から開かれたときの案内(アプリは使えない) */
 export function InstallScreen({ kind }: { kind: 'add_to_home' | 'open_in_safari' }) {
@@ -95,8 +123,9 @@ export function KeyStep({ onDone }: { onDone: () => void }) {
         <input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder="AIza..." />
         <div className="row" style={{ marginTop: 8 }}>
           <button className="sub" onClick={onDone}>あとで設定する</button>
-          <button disabled={!key.trim()} onClick={() => { aiStore.setKey(key.trim()); onDone(); }}>保存して次へ</button>
+          <button disabled={!key.trim()} onClick={() => { aiStore.setKey(key.trim()); onDone(); }}>使う(この起動中のみ)</button>
         </div>
+        <p className="muted">ここで入力したキーは、アプリを閉じると消えます。残したい場合は、初期設定のあとに、設定画面の「暗号化して保存」を行ってください。</p>
       </div>
     </div>
   );

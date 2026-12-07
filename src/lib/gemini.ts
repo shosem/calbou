@@ -16,14 +16,22 @@ const K_CONSENT = 'calbou.ai.consent';
 const K_VAULT = 'calbou.ai.keyvault'; // パスフレーズで暗号化したAPIキー(salt/IV/暗号文のみ)
 let memKey = ''; // ロック解除済みのキー。メモリ上にのみ存在する
 
+// キーの状態(ロック・解除・保存・削除)が変わったことを、画面側へ知らせる(useSyncExternalStore 用)
+const keyListeners = new Set<() => void>();
+let keyVersion = 0;
+const bump = () => { keyVersion++; keyListeners.forEach((l) => l()); };
+export const subscribeKey = (l: () => void) => { keyListeners.add(l); return () => void keyListeners.delete(l); };
+export const getKeyVersion = () => keyVersion;
+
 export const aiStore = {
   /** 解除済みキー(メモリ)を優先。無ければ旧版の平文キー(暗号化保存するまで残る) */
   getKey: () => memKey || (localStorage.getItem(K_KEY) ?? ''),
   /** 空文字なら、メモリ・平文・暗号化保存のすべてを削除する */
   setKey: (v: string) => {
     memKey = v;
-    if (!v) { localStorage.removeItem(K_KEY); localStorage.removeItem(K_VAULT); return; }
+    if (!v) { localStorage.removeItem(K_KEY); localStorage.removeItem(K_VAULT); bump(); return; }
     if (localStorage.getItem(K_KEY) !== null) localStorage.setItem(K_KEY, v); // 旧版の平文キーは暗号化保存まで従来どおり更新
+    bump();
   },
   hasVault: () => localStorage.getItem(K_VAULT) !== null,
   hasLegacyPlain: () => localStorage.getItem(K_KEY) !== null,
@@ -35,6 +43,7 @@ export const aiStore = {
     localStorage.setItem(K_VAULT, JSON.stringify(await encryptKey(key, pass)));
     localStorage.removeItem(K_KEY);
     memKey = key;
+    bump();
   },
   /** パスフレーズが正しければメモリにキーを読み込んで true */
   unlock: async (pass: string) => {
@@ -43,10 +52,11 @@ export const aiStore = {
     const key = await decryptKey(vault, pass);
     if (key === null) return false;
     memKey = key;
+    bump();
     return true;
   },
   /** 暗号化保存がある場合のみメモリのキーを消す(保存が無いと復元できないため) */
-  lock: () => { if (localStorage.getItem(K_VAULT) !== null) memKey = ''; },
+  lock: () => { if (localStorage.getItem(K_VAULT) !== null) { memKey = ''; bump(); } },
   getModelOverride: () => localStorage.getItem(K_MODEL) ?? '',
   setModelOverride: (v: string) => (v ? localStorage.setItem(K_MODEL, v) : localStorage.removeItem(K_MODEL)),
   hasConsent: () => localStorage.getItem(K_CONSENT) === '1',
