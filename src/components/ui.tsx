@@ -16,6 +16,8 @@ export function NumField({ label, value, onChange, step = 'any', nullable = fals
           const n = e.target.value === '' ? null : Number(e.target.value);
           if (n == null) { if (nullable) onChange(null); else onChange(0); } else if (!Number.isNaN(n)) onChange(n);
         }}
+        // タップで中身を全選択する(「1」を消さずに、そのまま「2」と打ち替えられる)。iOSでは次のtickで選択しないと外れる
+        onFocus={(e) => { const el = e.currentTarget; setTimeout(() => el.select(), 0); }}
         onBlur={() => setText(null)}
       />
     </div>

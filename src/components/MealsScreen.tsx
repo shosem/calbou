@@ -133,7 +133,7 @@ function AddPanel({ data, date, category, onClose, onAdd, onAiStarted }: {
       {tab === 'manual' && <ItemForm initial={blankItem()} submitLabel="追加" showRescale={false} onCancel={onClose} onSubmit={(it) => onAdd([it])} />}
       {(tab === 'photo' || tab === 'text') && <AiPanel key={tab} mode={tab} date={date} category={category} onStarted={onAiStarted} onCancel={onClose} />}
       {tab === 'my' && <MyFoodPicker foods={data.myFoods} onPick={(it) => onAdd([it])} onAiStarted={onAiStarted} />}
-      {tab === 'history' && <HistoryPicker data={data} onPick={(it) => onAdd([it])} />}
+      {tab === 'history' && <HistoryPicker data={data} onPick={(it) => onAdd([it])} onAiStarted={onAiStarted} />}
     </div>
   );
 }
@@ -151,6 +151,11 @@ function MyFoodPicker({ foods, onPick, onAiStarted }: { foods: MyFood[]; onPick:
       <div>
         <h3>{sel.name}(1回分 {sel.servingAmount}{sel.servingUnit})</h3>
         <NumField label="何回分(人前・スクープ数など)" value={n} onChange={(v) => setN(v ?? 0)} />
+        <div className="row" style={{ marginTop: 6 }}>
+          {[0.5, 1, 1.5, 2, 3].map((q) => (
+            <button key={q} className={`small ${n === q ? '' : 'sub'}`} onClick={() => setN(q)}>{q}</button>
+          ))}
+        </div>
         <p className="muted">→ {f1(it.amount)}{it.unit} / {it.caloriesKcal}kcal P{it.proteinG} F{it.fatG} C{it.carbsG}</p>
         <div className="row"><button className="sub" onClick={() => setSel(null)}>戻る</button><button disabled={n <= 0} onClick={() => onPick(it)}>追加</button></div>
       </div>
@@ -179,8 +184,8 @@ function MyFoodPicker({ foods, onPick, onAiStarted }: { foods: MyFood[]; onPick:
   );
 }
 
-function MyFoodEditor({ initial, prefill, onDone, onAiStarted }: {
-  initial: MyFood | null; prefill?: { item: MealItem; unread: string[] }; onDone: () => void; onAiStarted: () => void;
+function MyFoodEditor({ initial, prefill, fromItem, onDone, onAiStarted }: {
+  initial: MyFood | null; prefill?: { item: MealItem; unread: string[] }; fromItem?: MealItem; onDone: () => void; onAiStarted: () => void;
 }) {
   const [category, setCategory] = useState<MyFood['category']>(initial?.category ?? 'food');
   const [scan, setScan] = useState(false);
@@ -195,13 +200,14 @@ function MyFoodEditor({ initial, prefill, onDone, onAiStarted }: {
       </div>
     );
   }
-  const item: MealItem = scanned ? scanned.item : initial
+  const item: MealItem = scanned ? scanned.item : fromItem ? { ...fromItem, source: 'manual' } : initial
     ? { ...blankItem(), name: initial.name, amount: initial.servingAmount, unit: initial.servingUnit, caloriesKcal: initial.caloriesKcal, proteinG: initial.proteinG, fatG: initial.fatG, carbsG: initial.carbsG, fiberG: initial.fiberG, saltG: initial.saltG }
     : { ...blankItem(), unit: 'g' };
   return (
     <div>
       <h3>{initial ? 'マイ食品を編集' : 'マイ食品を登録'}(量=1回分の量、栄養素はその量あたり)</h3>
-      {!initial && !scanned && <button className="sub small" onClick={() => setScan(true)}>📷 栄養成分表示を写真で読み取る</button>}
+      {fromItem && <p className="muted">履歴の内容をもとに登録します。名前や量は、修正してから保存できます。</p>}
+      {!initial && !scanned && !fromItem && <button className="sub small" onClick={() => setScan(true)}>📷 栄養成分表示を写真で読み取る</button>}
       {scanned && <p className="warn">読み取り結果です。確認・修正して保存してください(保存するまで登録されません)。{scanned.unread.length > 0 && <> 読み取れませんでした: {scanned.unread.join('、')}(空欄または0です。手入力してください)</>}</p>}
       <label>カテゴリ</label>
       <select value={category} onChange={(e) => setCategory(e.target.value as MyFood['category'])}>
@@ -218,8 +224,12 @@ function MyFoodEditor({ initial, prefill, onDone, onAiStarted }: {
   );
 }
 
-function HistoryPicker({ data, onPick }: { data: AppData; onPick: (i: MealItem) => void }) {
+function HistoryPicker({ data, onPick, onAiStarted }: { data: AppData; onPick: (i: MealItem) => void; onAiStarted: () => void }) {
   const [q, setQ] = useState('');
+  const [reg, setReg] = useState<MealItem | null>(null); // マイ食品として登録する履歴
+  // 登録済み(名前・1回分の量・単位・カロリーが同じ)のマイ食品は、二重登録しない
+  const registered = (it: MealItem) => data.myFoods.some((f) =>
+    f.name === it.name && f.servingAmount === it.amount && f.servingUnit === it.unit && f.caloriesKcal === it.caloriesKcal);
   const list = useMemo(() => {
     const seen = new Set<string>();
     const out: MealItem[] = [];
@@ -232,14 +242,17 @@ function HistoryPicker({ data, onPick }: { data: AppData; onPick: (i: MealItem) 
     }
     return out.filter((i) => i.name.includes(q.trim())).slice(0, 50);
   }, [data.meals, q]);
+  if (reg) return <MyFoodEditor initial={null} fromItem={reg} onAiStarted={onAiStarted} onDone={() => setReg(null)} />;
   return (
     <div>
       <input placeholder="食品名で検索" value={q} onChange={(e) => setQ(e.target.value)} />
       {list.length === 0 && <p className="muted">該当する履歴がありません。</p>}
       {list.map((it, i) => (
         <div className="item" key={i} onClick={() => onPick({ ...it, source: 'history' })}>
-          <div>{it.name}<div className="muted">{f1(it.amount)}{it.unit}</div></div>
-          <div>{Math.round(it.caloriesKcal)}kcal</div>
+          <div style={{ flex: 1 }}>{it.name}<div className="muted">{f1(it.amount)}{it.unit} / {Math.round(it.caloriesKcal)}kcal</div></div>
+          {registered(it)
+            ? <span className="muted">登録済み</span>
+            : <button className="sub small fit" onClick={(e) => { e.stopPropagation(); setReg(it); }}>マイ食品へ</button>}
         </div>
       ))}
     </div>
