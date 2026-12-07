@@ -49,7 +49,7 @@ export function BodyScreen({ data }: { data: AppData }) {
         <h2>{form.isNew ? '体組成を記録' : '体組成を編集'}</h2>
         <p className="muted">{form.sheet ? '読み取り結果です。「読み取れませんでした」の項目は空欄です。内容を確認・修正して保存してください(保存するまで記録されません)。' : 'シートに載っている項目だけ入力し、ない項目は空欄のままで構いません。'}</p>
         {form.sheet && (
-          <div className="card" style={{ background: '#f9fafb' }}>
+          <div className="soft">
             <h3>シートの項目と記録項目の対応(変更した対応は次回の初期値になります)</h3>
             {form.sheet.raw.length === 0 && <p className="muted">項目を読み取れませんでした。</p>}
             {form.sheet.raw.map((it, i) => (

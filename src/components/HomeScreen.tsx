@@ -26,7 +26,10 @@ export function HomeScreen({ data, go }: { data: AppData; go: (t: 'meals' | 'set
     <div>
       <h1>ホーム</h1>
       {backupDue(settings.lastBackupAt) && (
-        <p className="warn" onClick={() => go('settings')}>バックアップを取りましょう(最終: {settings.lastBackupAt ? settings.lastBackupAt.slice(0, 10) : '未実施'})。設定画面から書き出せます。</p>
+        <div className="action-row">
+          <span>バックアップの時期です <span className="muted">(最終 {settings.lastBackupAt ? settings.lastBackupAt.slice(0, 10) : '未実施'})</span></span>
+          <button className="link" onClick={() => go('settings')}>書き出す ›</button>
+        </div>
       )}
       <div className="card">
         <div className="muted">今日の残りカロリー(目標 {targets.calories}kcal)</div>

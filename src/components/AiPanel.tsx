@@ -140,7 +140,7 @@ export function Review({ review, onSave, onCancel }: { review: MealReview; onSav
       ))}
 
       {pending ? (
-        <div className="card" style={{ background: '#f9fafb' }}>
+        <div className="soft">
           <h3>変更内容(変更前 → 変更後)</h3>
           {pending.notes && <p className="muted">AIの解釈: {pending.notes}</p>}
           {pending.warnings.map((w, i) => <p className="warn" key={i}>{w}</p>)}
