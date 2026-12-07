@@ -5,7 +5,9 @@ import { CATEGORIES, CATEGORY_LABEL, scaleItem, sumItems } from '../lib/calc';
 import { addDays, toLocalDate } from '../lib/dates';
 import type { AppData } from './useAppData';
 import { ItemForm, blankItem } from './ItemForm';
-import { NumField, f1 } from './ui';
+import { NumField, f1, n0 } from './ui';
+import { PfcRows } from './PfcRows';
+import { CameraIcon, ChevronIcon } from './icons';
 import { AiPanel, Review, type MealReview } from './AiPanel';
 import { useConsume } from '../lib/aiTask';
 import { Bar } from './ui';
@@ -71,9 +73,9 @@ export function MealsScreen({ data }: { data: AppData }) {
     <div>
       <h1>食事記録</h1>
       <div className="row card">
-        <button className="sub fit" onClick={() => setDate(addDays(date, -1))}>◀</button>
+        <button className="sub fit" aria-label="前の日" onClick={() => setDate(addDays(date, -1))}><ChevronIcon dir="left" /></button>
         <input type="date" value={date} onChange={(e) => e.target.value && setDate(e.target.value)} />
-        <button className="sub fit" onClick={() => setDate(addDays(date, 1))}>▶</button>
+        <button className="sub fit" aria-label="次の日" onClick={() => setDate(addDays(date, 1))}><ChevronIcon dir="right" /></button>
       </div>
       <DaySummary total={total} targets={data.targets} />
       {CATEGORIES.map((c) => {
@@ -81,16 +83,18 @@ export function MealsScreen({ data }: { data: AppData }) {
         const items = es.flatMap((e) => e.items.map((it, idx) => ({ e, it, idx })));
         const t = sumItems(items.map((x) => x.it));
         return (
-          <div className="card" key={c}>
-            <div className="row between"><h2 style={{ margin: 0 }}>{CATEGORY_LABEL[c]} <span className="muted">{Math.round(t.caloriesKcal)}kcal</span></h2>
-              <button className="small fit" onClick={() => setAdding(c)}>＋追加</button></div>
-            {items.map(({ e, it, idx }) => (
-              <div className="item" key={e.id + idx} onClick={() => setEditing({ entry: e, idx })}>
-                <div>{it.name}<div className="muted">{f1(it.amount)}{it.unit}</div></div>
-                <div style={{ textAlign: 'right' }}>{Math.round(it.caloriesKcal)}kcal<div className="muted">P{f1(it.proteinG)} F{f1(it.fatG)} C{f1(it.carbsG)}</div></div>
-              </div>
-            ))}
-            {items.length === 0 && <p className="muted">未記録</p>}
+          <div className="meal-sec" key={c}>
+            <div className="meal-sec-head"><h2 style={{ margin: 0 }}>{CATEGORY_LABEL[c]} <span className="muted">{n0(t.caloriesKcal)}kcal</span></h2>
+              <button className="link tight fit" onClick={() => setAdding(c)}>＋ 追加</button></div>
+            <div>
+              {items.map(({ e, it, idx }) => (
+                <div className="item" key={e.id + idx} onClick={() => setEditing({ entry: e, idx })}>
+                  <div>{it.name}<div className="muted">{f1(it.amount)}{it.unit}</div></div>
+                  <div style={{ textAlign: 'right' }}>{n0(it.caloriesKcal)}kcal<div className="muted">P{f1(it.proteinG)} F{f1(it.fatG)} C{f1(it.carbsG)}</div></div>
+                </div>
+              ))}
+            </div>
+            {items.length === 0 && <p className="muted meal-empty">未記録</p>}
           </div>
         );
       })}
@@ -100,20 +104,25 @@ export function MealsScreen({ data }: { data: AppData }) {
 
 type Tab = 'manual' | 'photo' | 'text' | 'my' | 'history';
 
-/** その日の摂取 / 目標(簡易表示)。目標は現在の目標値 */
+/** その日の摂取 / 目標。ホームと同じ行リスト形式(カロリー+PFC) */
 function DaySummary({ total, targets }: { total: ReturnType<typeof sumItems>; targets: AppData['targets'] }) {
   if (!targets) return null;
-  const rows: [string, number, number][] = [['P', total.proteinG, targets.proteinG], ['F', total.fatG, targets.fatG], ['C', total.carbsG, targets.carbsG]];
-  const over = total.caloriesKcal > targets.calories;
+  const remain = targets.calories - total.caloriesKcal;
+  const over = remain < 0;
   return (
-    <div className="card" style={{ padding: 10 }}>
-      <div className="row between"><b>摂取 / 目標</b><span className={over ? 'over' : ''}><b>{Math.round(total.caloriesKcal)}</b> / {targets.calories}kcal</span></div>
-      <Bar value={total.caloriesKcal} max={targets.calories} over={over} large />
-      <div className="grid3 mini">
-        {rows.map(([n, v, t]) => (
-          <div key={n}>{n} {f1(v)} / {t}g<Bar value={v} max={t} over={v > t * 1.1} /></div>
-        ))}
+    <div>
+      <div className="pfc-row">
+        <div className="pfc-top">
+          <span className="pfc-name">カロリー</span>
+          <span className={`pfc-val${over ? ' is-over' : ''}`}>
+            <b>{n0(total.caloriesKcal)}</b> / {n0(targets.calories)}kcal
+            <span className="remain">{over ? '超過' : `あと ${n0(remain)}kcal`}</span>
+          </span>
+        </div>
+        <Bar value={total.caloriesKcal} max={targets.calories} over={over} large />
       </div>
+      <hr className="hairline" />
+      <PfcRows total={total} targets={targets} />
     </div>
   );
 }
@@ -207,7 +216,7 @@ function MyFoodEditor({ initial, prefill, fromItem, onDone, onAiStarted }: {
     <div>
       <h3>{initial ? 'マイ食品を編集' : 'マイ食品を登録'}(量=1回分の量、栄養素はその量あたり)</h3>
       {fromItem && <p className="muted">履歴の内容をもとに登録します。名前や量は、修正してから保存できます。</p>}
-      {!initial && !scanned && !fromItem && <button className="sub small" onClick={() => setScan(true)}>📷 栄養成分表示を写真で読み取る</button>}
+      {!initial && !scanned && !fromItem && <button className="sub small" onClick={() => setScan(true)}><CameraIcon />栄養成分表示を写真で読み取る</button>}
       {scanned && <p className="warn">読み取り結果です。確認・修正して保存してください(保存するまで登録されません)。{scanned.unread.length > 0 && <> 読み取れませんでした: {scanned.unread.join('、')}(空欄または0です。手入力してください)</>}</p>}
       <label>カテゴリ</label>
       <select value={category} onChange={(e) => setCategory(e.target.value as MyFood['category'])}>

@@ -31,3 +31,4 @@ export function Bar({ value, max, over, large }: { value: number; max: number; o
 }
 
 export const f1 = (n: number) => String(Math.round(n * 10) / 10);
+export const n0 = (n: number) => Math.round(n).toLocaleString('ja-JP');

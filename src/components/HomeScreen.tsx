@@ -5,12 +5,12 @@ import { toLocalDate, toLocalDateTime } from '../lib/dates';
 import { DAILY_AI_LIMIT } from '../lib/aiGuard';
 import { aiUnavailableReason } from '../lib/gemini';
 import type { AppData } from './useAppData';
-import { Bar, NumField, f1 } from './ui';
+import { Bar, NumField, f1, n0 } from './ui';
+import { PfcRows } from './PfcRows';
 import { ProposalRow } from './ProposalCard';
 import { useAiStatus } from './AiPanel';
 import { useKeyVersion } from './Guide';
 
-const n0 = (n: number) => Math.round(n).toLocaleString('ja-JP');
 const WEEK = '日月火水木金土';
 
 /** ヘッダー右の、AIの状態(キー未設定・未同意なら「AI未設定」と分かるようにする) */
@@ -37,11 +37,6 @@ export function HomeScreen({ data, go }: { data: AppData; go: (t: 'meals' | 'set
   const sorted = [...data.body].sort((a, b) => b.measuredAt.localeCompare(a.measuredAt));
   const latestFat = sorted.find((b) => b.bodyFatPercent != null);
 
-  const rows: [string, number, number][] = [
-    ['たんぱく質', total.proteinG, targets.proteinG],
-    ['脂質', total.fatG, targets.fatG],
-    ['炭水化物', total.carbsG, targets.carbsG],
-  ];
   const saltOver = total.saltG > targets.saltG;
 
   const saveWeight = async () => {
@@ -72,24 +67,7 @@ export function HomeScreen({ data, go }: { data: AppData; go: (t: 'meals' | 'set
       <div className="kcal-note">摂取 {n0(total.caloriesKcal)} / 目標 {n0(targets.calories)} kcal</div>
 
       <hr className="hairline" />
-      {rows.map(([n, v, t]) => {
-        const over = v > t * 1.1; // 超過の色は目標の110%から(カロリーは100%)。不足は色で表示しない
-        return (
-          <div key={n}>
-            <div className="pfc-row">
-              <div className="pfc-top">
-                <span className="pfc-name">{n}</span>
-                <span className={`pfc-val${over ? ' is-over' : ''}`}>
-                  <b>{f1(v)}</b> / {f1(t)}g
-                  <span className="remain">{over ? '超過' : v > t ? `+${f1(v - t)}g` : `あと ${f1(t - v)}g`}</span>
-                </span>
-              </div>
-              <Bar value={v} max={t} over={over} />
-            </div>
-            <hr className="hairline" />
-          </div>
-        );
-      })}
+      <PfcRows total={total} targets={targets} />
       <div className="micro">
         食物繊維 {f1(total.fiberG)} / {f1(targets.fiberG)}g ・ <span className={saltOver ? 'over' : ''}>塩分 {f1(total.saltG)} / {f1(targets.saltG)}g{saltOver ? ' 超過' : ''}</span>
       </div>

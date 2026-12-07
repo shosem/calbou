@@ -70,3 +70,12 @@ button.link { background:none; border:none; color:var(--g); font-size:13px; font
 .meal-top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:3px; }
 .meal-name { font-size:13px; font-weight:700; } .meal-kcal { font-size:13px; font-weight:600; } .meal-kcal .unit { font-size:11px; color:var(--m); font-weight:400; margin-left:2px; }
 .meal-items { color:var(--m); font-size:12px; line-height:1.6; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+
+/* 食事タブの朝・昼・夜: 線ではなく28pxの余白で区切り、見出しと直下の品目は詰める */
+.meal-sec { margin-top:28px; }
+.meal-sec-head { display:flex; justify-content:space-between; align-items:center; margin-bottom:2px; }
+.meal-sec .item { padding:6px 0; }
+.meal-sec .item:last-child { border-bottom:1px solid var(--line); padding-bottom:10px; } /* 末尾にも線を引き、次のセクションの見出しと区別する */
+.meal-empty { margin:0; padding:6px 0 10px; border-bottom:1px solid var(--line); }
+button.link.tight { min-height:28px; position:relative; }
+button.link.tight::after { content:''; position:absolute; left:-8px; right:-8px; top:-8px; bottom:-8px; } /* 見た目は小さくても、タップ範囲は44px */
