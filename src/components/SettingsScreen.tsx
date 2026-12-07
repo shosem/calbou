@@ -7,6 +7,7 @@ import type { AppData } from './useAppData';
 import { ProfileGoalForm } from './ProfileGoalForm';
 import { f1 } from './ui';
 import { CONSENT_TEXT, useAiStatus } from './AiPanel';
+import { KeyGuide, TermsBody } from './Guide';
 import { DAILY_AI_LIMIT, clearStopped } from '../lib/aiGuard';
 import { GEMINI_MODEL, aiStore } from '../lib/gemini';
 import { toLocalDate } from '../lib/dates';
@@ -54,7 +55,7 @@ export function SettingsScreen({ data, persisted }: { data: AppData; persisted: 
         <div className="row"><button onClick={doExport}>書き出し</button><button className="sub" onClick={() => fileRef.current?.click()}>読み込み</button></div>
         <input ref={fileRef} type="file" accept="application/json,.json" hidden onChange={(e) => { const f = e.target.files?.[0]; if (f) doImport(f); e.target.value = ''; }} />
         <button className="danger" style={{ width: '100%', marginTop: 12 }}
-          onClick={async () => { if (confirm('全データを消去します。先にバックアップを取りましたか?') && confirm('本当に消去しますか?(元に戻せません)')) { await clearAll(db); location.reload(); } }}>全データを消去</button>
+          onClick={async () => { if (confirm('全データを消去します(APIキーも削除されます)。先にバックアップを取りましたか?') && confirm('本当に消去しますか?(元に戻せません)')) { await clearAll(db); aiStore.setKey(''); location.reload(); } }}>全データを消去</button>
       </div>
 
       <div className="card">
@@ -64,6 +65,12 @@ export function SettingsScreen({ data, persisted }: { data: AppData; persisted: 
       </div>
 
       <AiSettings />
+      <div className="card">
+        <details>
+          <summary>利用規約・注意事項</summary>
+          <TermsBody />
+        </details>
+      </div>
       {msg && <p className="warn">{msg}</p>}
     </div>
   );
@@ -74,19 +81,72 @@ function AiSettings() {
   const [model, setModel] = useState(aiStore.getModelOverride());
   const [consent, setConsent] = useState(aiStore.hasConsent());
   const [note, setNote] = useState('');
+  const [pass, setPass] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [, setRev] = useState(0);
+  const refresh = () => setRev((n) => n + 1);
+  const locked = aiStore.isLocked();
   const st = useAiStatus();
   return (
     <div className="card">
       <h2>AI機能(Gemini 無料枠)</h2>
       <p className="muted">AI解析は、<b>課金(Billing)を有効化していないGoogle Cloudプロジェクト</b>で発行したAPIキーで使ってください。請求アカウントを紐づけると、無料枠を超えた分が課金される可能性があります。</p>
-      <label>APIキー(この端末内にのみ保存。バックアップには含まれません)</label>
-      <input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder="AIza..." />
+      <details style={{ margin: '8px 0' }}>
+        <summary>APIキーの取得・変更手順</summary>
+        <KeyGuide />
+      </details>
+      {locked ? (
+        <>
+          <p className="warn">APIキーは暗号化して保存されています(ロック中)。パスフレーズを入力すると使えます。</p>
+          <input type="password" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="パスフレーズ" />
+          <div className="row" style={{ marginTop: 8 }}>
+            <button disabled={busy || !pass} onClick={async () => {
+              setBusy(true);
+              const ok = await aiStore.unlock(pass);
+              setBusy(false);
+              if (ok) { setKey(aiStore.getKey()); setPass(''); setNote('ロックを解除しました。'); } else setNote('パスフレーズが違います。');
+              refresh();
+            }}>{busy ? '解除中…' : 'ロック解除'}</button>
+            <button className="danger" onClick={() => {
+              if (!confirm('暗号化保存したAPIキーを削除します。パスフレーズを忘れた場合も、削除して入力し直せば再開できます。')) return;
+              aiStore.setKey(''); setKey(''); setPass(''); setNote('APIキーを削除しました。'); refresh();
+            }}>キー削除</button>
+          </div>
+        </>
+      ) : (
+        <>
+          <label>APIキー(この端末内にのみ保存。バックアップには含まれません)</label>
+          <input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder="AIza..." />
+        </>
+      )}
       <label>モデル名(空欄なら既定値 {GEMINI_MODEL})</label>
       <input value={model} onChange={(e) => setModel(e.target.value)} placeholder={GEMINI_MODEL} />
-      <div className="row" style={{ marginTop: 8 }}>
-        <button onClick={() => { aiStore.setKey(key.trim()); aiStore.setModelOverride(model.trim()); setNote('AI設定を保存しました。'); }}>保存</button>
-        <button className="danger" onClick={() => { aiStore.setKey(''); setKey(''); setNote('APIキーを削除しました。'); }}>キー削除</button>
-      </div>
+      {!locked && (
+        <>
+          <div className="row" style={{ marginTop: 8 }}>
+            <button onClick={() => { aiStore.setKey(key.trim()); aiStore.setModelOverride(model.trim()); setNote('AI設定を保存しました。'); refresh(); }}>保存</button>
+            <button className="danger" onClick={() => { aiStore.setKey(''); setKey(''); setNote('APIキーを削除しました。'); refresh(); }}>キー削除</button>
+          </div>
+          <h3>この端末に暗号化して保存(任意)</h3>
+          {aiStore.hasLegacyPlain() && <p className="warn">APIキーが暗号化されずに保存されています。下で暗号化保存すると、平文は削除されます。</p>}
+          {aiStore.hasVault() && <p className="muted">暗号化保存済みです。</p>}
+          <p className="muted">パスフレーズで暗号化して保存します(8文字以上)。暗号化が守るのは「保存されている間」だけで、アプリの使用中は守れません。10分以上アプリを離れて戻るとロックされ、パスフレーズが必要になります。パスフレーズを忘れると復元できないため、その場合はキーを削除して入力し直してください。</p>
+          <input type="password" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="パスフレーズ" />
+          <div className="row" style={{ marginTop: 8 }}>
+            <button disabled={busy || !key.trim()} onClick={async () => {
+              if (pass.length < 8) { setNote('パスフレーズは8文字以上にしてください。'); return; }
+              setBusy(true);
+              try {
+                aiStore.setKey(key.trim());
+                await aiStore.saveEncrypted(pass);
+                setPass(''); setNote('暗号化して保存しました。');
+              } catch (e) { setNote(`暗号化に失敗しました: ${(e as Error).message}`); }
+              setBusy(false); refresh();
+            }}>{busy ? '処理中…' : '暗号化して保存'}</button>
+            {aiStore.hasVault() && <button className="sub" onClick={() => { aiStore.lock(); setKey(''); refresh(); }}>今すぐロック</button>}
+          </div>
+        </>
+      )}
       <h3>利用状況</h3>
       <p>本日 {st.count}/{DAILY_AI_LIMIT} 回(写真・文章・修正のすべてを数えます){st.stopped && <span className="over"> ・停止中</span>}</p>
       {st.stopped && <button className="sub small" onClick={async () => { await clearStopped(db, toLocalDate()); setNote('停止状態を解除しました。'); }}>停止状態を解除</button>}

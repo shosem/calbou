@@ -1,6 +1,7 @@
 import type { AppDb } from '../db';
 import { markStopped, reserveCall } from './aiGuard';
 import { toLocalDate } from './dates';
+import { decryptKey, encryptKey, type VaultData } from './keyVault';
 
 /** 使用モデル名(1か所で管理)。設定画面の上書き値が優先される。未設定なら "__SET_ME__" にしてAIを無効化する */
 export const GEMINI_MODEL = 'gemini-3.8-flash';
@@ -12,9 +13,40 @@ const K_KEY = 'calbou.ai.key';
 const K_MODEL = 'calbou.ai.model';
 const K_CONSENT = 'calbou.ai.consent';
 
+const K_VAULT = 'calbou.ai.keyvault'; // パスフレーズで暗号化したAPIキー(salt/IV/暗号文のみ)
+let memKey = ''; // ロック解除済みのキー。メモリ上にのみ存在する
+
 export const aiStore = {
-  getKey: () => localStorage.getItem(K_KEY) ?? '',
-  setKey: (v: string) => (v ? localStorage.setItem(K_KEY, v) : localStorage.removeItem(K_KEY)),
+  /** 解除済みキー(メモリ)を優先。無ければ旧版の平文キー(暗号化保存するまで残る) */
+  getKey: () => memKey || (localStorage.getItem(K_KEY) ?? ''),
+  /** 空文字なら、メモリ・平文・暗号化保存のすべてを削除する */
+  setKey: (v: string) => {
+    memKey = v;
+    if (!v) { localStorage.removeItem(K_KEY); localStorage.removeItem(K_VAULT); return; }
+    if (localStorage.getItem(K_KEY) !== null) localStorage.setItem(K_KEY, v); // 旧版の平文キーは暗号化保存まで従来どおり更新
+  },
+  hasVault: () => localStorage.getItem(K_VAULT) !== null,
+  hasLegacyPlain: () => localStorage.getItem(K_KEY) !== null,
+  isLocked: () => localStorage.getItem(K_VAULT) !== null && !memKey && localStorage.getItem(K_KEY) === null,
+  /** 現在のキーを暗号化して保存し、旧版の平文キーを削除する */
+  saveEncrypted: async (pass: string) => {
+    const key = aiStore.getKey().trim();
+    if (!key) throw new Error('APIキーが未入力です');
+    localStorage.setItem(K_VAULT, JSON.stringify(await encryptKey(key, pass)));
+    localStorage.removeItem(K_KEY);
+    memKey = key;
+  },
+  /** パスフレーズが正しければメモリにキーを読み込んで true */
+  unlock: async (pass: string) => {
+    let vault: VaultData;
+    try { vault = JSON.parse(localStorage.getItem(K_VAULT) ?? ''); } catch { return false; }
+    const key = await decryptKey(vault, pass);
+    if (key === null) return false;
+    memKey = key;
+    return true;
+  },
+  /** 暗号化保存がある場合のみメモリのキーを消す(保存が無いと復元できないため) */
+  lock: () => { if (localStorage.getItem(K_VAULT) !== null) memKey = ''; },
   getModelOverride: () => localStorage.getItem(K_MODEL) ?? '',
   setModelOverride: (v: string) => (v ? localStorage.setItem(K_MODEL, v) : localStorage.removeItem(K_MODEL)),
   hasConsent: () => localStorage.getItem(K_CONSENT) === '1',
@@ -27,8 +59,21 @@ export class AiError extends Error {
   constructor(public kind: AiErrorKind, message: string) { super(message); }
 }
 
-export type Unavailable = 'no_key' | 'no_model' | 'no_consent';
+/**
+ * 画面を離れて一定時間後に戻ったとき、暗号化保存があればロック状態にする(再びパスフレーズが必要)。
+ * 裏にいる間はJSが止まるためタイマーでは消せない。戻った時点で判定する(「メモリから消去」とは表現しない)。
+ */
+export function installAutoLock(minutes = 10) {
+  let hiddenAt = 0;
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') hiddenAt = Date.now();
+    else if (hiddenAt && Date.now() - hiddenAt > minutes * 60_000) aiStore.lock();
+  });
+}
+
+export type Unavailable = 'locked' | 'no_key' | 'no_model' | 'no_consent';
 export function aiUnavailableReason(): Unavailable | null {
+  if (aiStore.isLocked()) return 'locked';
   if (!aiStore.getKey().trim()) return 'no_key';
   if (effectiveModel() === UNSET) return 'no_model';
   if (!aiStore.hasConsent()) return 'no_consent';

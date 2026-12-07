@@ -21,6 +21,7 @@ export function PhotoRunner({ notice, kind, label, doneLabel, tab, run, onStarte
   const fileRef = useRef<HTMLInputElement>(null);
 
   const why = aiUnavailableReason();
+  if (why === 'locked') return <p className="warn">APIキーはロック中です。設定画面でパスフレーズを入力して解除してください。手入力は使えます。</p>;
   if (why === 'no_key' || why === 'no_model') return <p className="warn">AI機能を使うには、設定画面でGemini APIキー{why === 'no_model' ? 'とモデル名' : ''}を入力してください。手入力は使えます。</p>;
   if (why === 'no_consent') return <ConsentCard onAgree={() => force((x) => x + 1)} onDecline={onCancel} />;
   if (!status.guard.ok) return <p className="warn">{status.guard.reason === 'limit' ? '本日の上限に達しました。手入力は使えます。' : '本日はAI解析を停止中です(無料枠の上限)。手入力は使えます。設定画面で停止状態を解除できます。'}</p>;

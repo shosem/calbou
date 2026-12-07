@@ -11,6 +11,9 @@ import { BodyScreen } from './components/BodyScreen';
 import { GraphScreen } from './components/GraphScreen';
 import { AiBanner } from './components/AiBanner';
 import { setActiveTab } from './lib/aiTask';
+import { InstallScreen, KeyStep, TermsScreen } from './components/Guide';
+import { installGate } from './lib/platform';
+import { termsStore } from './lib/legalText';
 
 type Tab = 'home' | 'meals' | 'body' | 'graph' | 'settings';
 const TABS: [Tab, string][] = [['home', 'ホーム'], ['meals', '食事'], ['body', '体組成'], ['graph', 'グラフ'], ['settings', '設定']];
@@ -32,7 +35,8 @@ export default function App() {
   const data = useAppData();
   const [tab, setTab] = useState<Tab>('home');
   const [persisted, setPersisted] = useState<boolean | null>(null);
-  const [skipA2HS, setSkipA2HS] = useState(false);
+  const [termsOk, setTermsOk] = useState(termsStore.accepted());
+  const [keyStepDone, setKeyStepDone] = useState(false);
 
   useEffect(() => {
     (async () => {
@@ -44,26 +48,27 @@ export default function App() {
 
   useEffect(() => { setActiveTab(tab); }, [tab]);
 
+  // iPhone/iPad のSafariタブ・アプリ内ブラウザでは使わせない(保存領域が別になるため)。既存ユーザーにも適用
+  const gate = installGate(navigator.userAgent, navigator.maxTouchPoints, isStandalone());
+  if (gate !== 'ok') return <InstallScreen kind={gate} />;
+
   if (!data.ready) return <div className="app muted">読み込み中…</div>;
 
   if (!data.settings?.onboarded || !data.latest) {
-    const needA2HS = !isStandalone() && !skipA2HS;
+    // 新規: (ホーム画面から起動 →) 規約への同意 → APIキー(任意) → プロフィール
+    if (!termsOk) return <TermsScreen onAccept={() => setTermsOk(true)} />;
+    if (!keyStepDone) return <div className="app"><KeyStep onDone={() => setKeyStepDone(true)} /></div>;
     return (
       <div className="app">
         <h1>初期設定</h1>
-        {needA2HS ? (
-          <div className="card">
-            <p>iPhoneでは、<b>Safariのタブ</b>と<b>ホーム画面のアプリ</b>でデータの保存領域が別になります。</p>
-            <p><b>ホーム画面に追加してから初期設定を行ってください。</b>(共有ボタン →「ホーム画面に追加」)</p>
-            <button className="sub" style={{ width: '100%' }} onClick={() => setSkipA2HS(true)}>このまま続ける(PC・動作確認用)</button>
-          </div>
-        ) : (
-          <ProfileGoalForm initial={data.settings ?? defaultSettings()} currentWeight={data.latest?.weightKg ?? null} submitLabel="はじめる"
-            onSubmit={async ({ settings, weightKg }) => { await saveSettings(settings, weightKg, data.latest?.weightKg ?? null); }} />
-        )}
+        <ProfileGoalForm initial={data.settings ?? defaultSettings()} currentWeight={data.latest?.weightKg ?? null} submitLabel="はじめる"
+          onSubmit={async ({ settings, weightKg }) => { await saveSettings(settings, weightKg, data.latest?.weightKg ?? null); }} />
       </div>
     );
   }
+
+  // 既存ユーザーも、規約に未同意なら一度だけ同意画面を表示する
+  if (!termsOk) return <TermsScreen onAccept={() => setTermsOk(true)} />;
 
   return (
     <div className="app">
