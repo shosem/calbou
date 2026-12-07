@@ -12,6 +12,7 @@ import { GraphScreen } from './components/GraphScreen';
 import { AiBanner } from './components/AiBanner';
 import { setActiveTab } from './lib/aiTask';
 import { InstallScreen, KeyStep, TermsScreen } from './components/Guide';
+import { TabIcon } from './components/icons';
 import { installGate } from './lib/platform';
 import { termsStore } from './lib/legalText';
 
@@ -79,7 +80,11 @@ export default function App() {
       <div hidden={tab !== 'graph'}><GraphScreen data={data} /></div>
       <div hidden={tab !== 'settings'}><SettingsScreen data={data} persisted={persisted} /></div>
       <AiBanner go={setTab} />
-      <nav>{TABS.map(([k, l]) => <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>)}</nav>
+      <nav>{TABS.map(([k, l]) => (
+        <button key={k} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>
+          <TabIcon name={k} />{l}
+        </button>
+      ))}</nav>
     </div>
   );
 }

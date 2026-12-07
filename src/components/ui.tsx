@@ -24,9 +24,10 @@ export function NumField({ label, value, onChange, step = 'any', nullable = fals
   );
 }
 
-export function Bar({ value, max, over }: { value: number; max: number; over?: boolean }) {
+/** 進捗バー。large はメイン(カロリー)用で太い */
+export function Bar({ value, max, over, large }: { value: number; max: number; over?: boolean; large?: boolean }) {
   const pct = max > 0 ? Math.min(100, (value / max) * 100) : 0;
-  return <div className={`bar ${over ? 'over' : ''}`}><i style={{ width: `${pct}%` }} /></div>;
+  return <div className={`bar${large ? ' lg' : ''}${over ? ' over' : ''}`}><i style={{ width: `${pct}%` }} /></div>;
 }
 
 export const f1 = (n: number) => String(Math.round(n * 10) / 10);

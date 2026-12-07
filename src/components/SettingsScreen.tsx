@@ -8,6 +8,7 @@ import { ProfileGoalForm } from './ProfileGoalForm';
 import { f1 } from './ui';
 import { CONSENT_TEXT, useAiStatus } from './AiPanel';
 import { KeyGuide, TermsBody, useKeyVersion } from './Guide';
+import { ProposalHistory } from './ProposalCard';
 import { DAILY_AI_LIMIT, clearStopped } from '../lib/aiGuard';
 import { GEMINI_MODEL, aiStore } from '../lib/gemini';
 import { toLocalDate } from '../lib/dates';
@@ -49,7 +50,9 @@ export function SettingsScreen({ data, persisted }: { data: AppData; persisted: 
       <ProfileGoalForm key={settings.id + (saved ? 's' : '')} initial={settings} currentWeight={latest?.weightKg ?? null} submitLabel="設定を保存"
         onSubmit={async ({ settings: s, weightKg }) => { await saveSettings(s, weightKg, latest?.weightKg ?? null); setSaved((x) => !x); setMsg('保存しました。'); }} />
 
-      <div className="card" style={{ marginTop: 12 }}>
+      <ProposalHistory data={data} />
+
+      <div className="card">
         <h2>バックアップ</h2>
         <p className="muted">最終書き出し: {settings.lastBackupAt ? settings.lastBackupAt.replace('T', ' ').slice(0, 16) : '未実施'}(14日ごとを推奨)。APIキーはバックアップに含まれません。</p>
         <div className="row"><button onClick={doExport}>書き出し</button><button className="sub" onClick={() => fileRef.current?.click()}>読み込み</button></div>

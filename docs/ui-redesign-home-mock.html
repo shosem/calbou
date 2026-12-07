@@ -90,12 +90,12 @@
       .kcal-big .unit { font-size: 15px; font-weight: 600; color: var(--sub); margin-left: 4px; }
       .bar {
         background: var(--track);
-        border-radius: 2px;
         overflow: hidden;
       }
-      .bar > i { display: block; height: 100%; background: var(--green); border-radius: 2px; }
+      .bar > i { display: block; height: 100%; background: var(--green); }
       .bar > i.warn { background: var(--orange); }
-      .bar-lg { height: 4px; margin: 10px 0 8px; }
+      .bar-lg { height: 8px; border-radius: 4px; margin: 10px 0 8px; }
+      .bar-lg > i { border-radius: 4px; }
       .kcal-note { color: var(--sub); font-size: 12px; margin-bottom: 18px; }
 
       /* ---------- 3. PFC ---------- */
@@ -111,7 +111,8 @@
       .pfc-val .remain { color: var(--sub); font-size: 12px; margin-left: 6px; }
       .pfc-val.warn { color: var(--orange-text); font-weight: 700; }
       .pfc-val.warn .remain { color: var(--orange-text); font-size: 12px; margin-left: 6px; font-weight: 700; }
-      .bar-sm { height: 3px; }
+      .bar-sm { height: 6px; border-radius: 3px; }
+      .bar-sm > i { border-radius: 3px; }
       .micro {
         color: var(--sub);
         font-size: 12px;

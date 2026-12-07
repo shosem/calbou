@@ -108,7 +108,7 @@ function DaySummary({ total, targets }: { total: ReturnType<typeof sumItems>; ta
   return (
     <div className="card" style={{ padding: 10 }}>
       <div className="row between"><b>摂取 / 目標</b><span className={over ? 'over' : ''}><b>{Math.round(total.caloriesKcal)}</b> / {targets.calories}kcal</span></div>
-      <Bar value={total.caloriesKcal} max={targets.calories} over={over} />
+      <Bar value={total.caloriesKcal} max={targets.calories} over={over} large />
       <div className="grid3 mini">
         {rows.map(([n, v, t]) => (
           <div key={n}>{n} {f1(v)} / {t}g<Bar value={v} max={t} over={v > t * 1.1} /></div>

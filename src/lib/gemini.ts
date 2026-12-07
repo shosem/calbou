@@ -60,7 +60,7 @@ export const aiStore = {
   getModelOverride: () => localStorage.getItem(K_MODEL) ?? '',
   setModelOverride: (v: string) => (v ? localStorage.setItem(K_MODEL, v) : localStorage.removeItem(K_MODEL)),
   hasConsent: () => localStorage.getItem(K_CONSENT) === '1',
-  setConsent: (v: boolean) => (v ? localStorage.setItem(K_CONSENT, '1') : localStorage.removeItem(K_CONSENT)),
+  setConsent: (v: boolean) => { if (v) localStorage.setItem(K_CONSENT, '1'); else localStorage.removeItem(K_CONSENT); bump(); },
 };
 export const effectiveModel = () => aiStore.getModelOverride().trim() || GEMINI_MODEL;
 

@@ -15,7 +15,7 @@ export function AiBanner({ go }: { go: (t: 'meals' | 'body') => void }) {
   if (t.phase === 'done') {
     return (
       <div className="aibar done" onClick={() => { go(t.tab); requestOpen(); }}>
-        <span>✅ {t.doneLabel}</span><b>確認する ▶</b>
+        <span>{t.doneLabel}</span><b>確認する ›</b>
       </div>
     );
   }
