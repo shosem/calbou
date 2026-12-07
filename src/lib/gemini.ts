@@ -4,7 +4,7 @@ import { toLocalDate } from './dates';
 import { decryptKey, encryptKey, type VaultData } from './keyVault';
 
 /** 使用モデル名(1か所で管理)。設定画面の上書き値が優先される。未設定なら "__SET_ME__" にしてAIを無効化する */
-export const GEMINI_MODEL = 'gemini-3.8-flash';
+export const GEMINI_MODEL = 'gemini-3.6-flash';
 const UNSET = '__SET_ME__';
 const ENDPOINT = 'https://generativelanguage.googleapis.com/v1beta/models';
 
@@ -90,7 +90,27 @@ export function aiUnavailableReason(): Unavailable | null {
   return null;
 }
 
-export const FALLBACK_HINT = '手入力・マイ食品・履歴コピーで記録を続けられます。';
+/** HTTPエラーを、利用者が次に何をすればよいか分かる日本語にする。Google側の英語の詳細は末尾に小さく添える */
+export function httpErrorMessage(status: number, detail: string): string {
+  const d = detail.toLowerCase();
+  let main: string;
+  if (status >= 500) {
+    main = 'Google側のAIサーバーが混み合っているか、一時的に使えない状態です(あなたの設定やアプリの不具合ではありません)。しばらく待ってから、もう一度試してください。続く場合は、設定画面でモデル名を変えると通ることがあります。';
+  } else if (status === 400 && (d.includes('api key') || d.includes('api_key'))) {
+    main = 'APIキーが正しくないようです。設定画面で、キーを確認してください。';
+  } else if (status === 401 || status === 403) {
+    main = 'APIキーが使えません(無効、または権限や地域の制限の可能性があります)。設定画面でキーを確認し、必要ならAI Studioで新しいキーを発行してください。';
+  } else if (status === 404) {
+    main = 'モデルが見つかりません。設定画面のモデル名を確認してください(空欄にすると既定のモデルを使います)。';
+  } else if (status === 400) {
+    main = 'AIに送った内容が受け付けられませんでした。写真や文章を変えて、もう一度試してください。';
+  } else {
+    main = 'AIの呼び出しに失敗しました。';
+  }
+  return `${main}${FALLBACK_HINT}(エラー ${status}${detail ? `: ${detail.slice(0, 120)}` : ''})`;
+}
+
+export const FALLBACK_HINT ='手入力・マイ食品・履歴コピーで記録を続けられます。';
 
 export interface GeminiRequest {
   system: string;
@@ -124,7 +144,7 @@ export async function callGemini(
     generationConfig: {
       responseMimeType: 'application/json',
       responseJsonSchema: req.schema,
-      thinkingConfig: { thinkingLevel: 'LOW' }, // gemini-3.8-flash は minimal 非対応
+      thinkingConfig: { thinkingLevel: 'LOW' }, // minimal は一部モデルで非対応のため LOW 固定
     },
   };
 
@@ -147,7 +167,7 @@ export async function callGemini(
   if (!res.ok) {
     let detail = '';
     try { detail = (await res.json())?.error?.message ?? ''; } catch { /* ignore */ }
-    throw new AiError('http', `AIの呼び出しに失敗しました(${res.status})${detail ? `: ${detail}` : ''}`);
+    throw new AiError('http', httpErrorMessage(res.status, detail));
   }
 
   let json: any;
