@@ -1,6 +1,6 @@
 import { useState, useSyncExternalStore } from 'react';
 import { aiStore, getKeyVersion, subscribeKey } from '../lib/gemini';
-import { AI_STUDIO_URL, KEY_GUIDE_NOTES, KEY_STEPS, TERMS_CHECK_LABEL, TERMS_SECTIONS, termsStore } from '../lib/legalText';
+import { AI_STUDIO_URL, KEY_GUIDE_NOTES, KEY_STEPS, KEY_TROUBLE_NOTES, TERMS_CHECK_LABEL, TERMS_SECTIONS, termsStore } from '../lib/legalText';
 
 /** APIキーの状態(ロック・解除・保存・削除)が変わったら、呼び出した画面を再描画する */
 export const useKeyVersion = () => useSyncExternalStore(subscribeKey, getKeyVersion);
@@ -88,7 +88,7 @@ export function TermsScreen({ onAccept }: { onAccept: () => void }) {
 }
 
 /** APIキーの取得・変更手順(設定画面と初期設定で共用) */
-export function KeyGuide() {
+export function KeyGuide({ compact = false }: { compact?: boolean }) {
   return (
     <div>
       <ol style={{ paddingLeft: 20, margin: '4px 0' }}>
@@ -97,36 +97,21 @@ export function KeyGuide() {
           return (
             <li key={i} style={{ margin: '6px 0' }}>
               {before}
-              {after !== undefined && <a href={AI_STUDIO_URL} target="_blank" rel="noopener noreferrer">aistudio.google.com</a>}
+              {after !== undefined && <a href={AI_STUDIO_URL} target="_blank" rel="noopener noreferrer">aistudio.google.com/apikey</a>}
               {after}
             </li>
           );
         })}
       </ol>
-      {KEY_GUIDE_NOTES.map((n, i) => <p key={i} className="muted">{n}</p>)}
-    </div>
-  );
-}
-
-/** 初期設定の途中で挟む、APIキーの手順と入力(あとで設定する場合はスキップできる) */
-export function KeyStep({ onDone }: { onDone: () => void }) {
-  const [key, setKey] = useState('');
-  return (
-    <div>
-      <h1>AI機能の準備(任意)</h1>
-      <div className="card">
-        <p style={{ marginTop: 0 }}>写真や文章から食事を解析するAI機能を使うには、ご自身のGemini APIキーが必要です。</p>
-        <KeyGuide />
-      </div>
-      <div className="card">
-        <label>APIキー(この端末内にのみ保存。あとから設定画面でも変更・暗号化保存できます)</label>
-        <input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder="AIza..." />
-        <div className="row" style={{ marginTop: 8 }}>
-          <button className="sub" onClick={onDone}>あとで設定する</button>
-          <button disabled={!key.trim()} onClick={() => { aiStore.setKey(key.trim()); onDone(); }}>使う(この起動中のみ)</button>
-        </div>
-        <p className="muted">ここで入力したキーは、アプリを閉じると消えます。残したい場合は、初期設定のあとに、設定画面の「暗号化して保存」を行ってください。</p>
-      </div>
+      {compact ? (
+        // 初回フローは最短手順に絞る。詳しさは使い方ガイド側が担う。開閉は即時(アニメーションなし)
+        <details className="fold">
+          <summary>キーがうまく作れないとき</summary>
+          {KEY_TROUBLE_NOTES.map((n, i) => <p key={i} className="muted">{n}</p>)}
+        </details>
+      ) : (
+        [...KEY_TROUBLE_NOTES, ...KEY_GUIDE_NOTES].map((n, i) => <p key={i} className="muted">{n}</p>)
+      )}
     </div>
   );
 }

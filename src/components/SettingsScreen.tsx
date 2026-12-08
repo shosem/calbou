@@ -6,14 +6,17 @@ import type { AppSettings } from '../types';
 import type { AppData } from './useAppData';
 import { ProfileGoalForm } from './ProfileGoalForm';
 import { CONSENT_TEXT, useAiStatus } from './AiPanel';
-import { KeyGuide, TermsBody, useKeyVersion } from './Guide';
+import { TermsBody, useKeyVersion } from './Guide';
+import { EncryptCard, KeyCard } from './AiParts';
 import { ProposalHistory } from './ProposalCard';
 import { AlertIcon } from './icons';
+import { UserGuide } from './UserGuide';
 import { DAILY_AI_LIMIT, clearStopped } from '../lib/aiGuard';
 import { GEMINI_MODEL, aiStore } from '../lib/gemini';
 import { toLocalDate } from '../lib/dates';
 import { backupDue } from '../lib/calc';
 import { FAQ } from '../lib/faqText';
+import { BILLING_NOTE } from '../lib/legalText';
 
 export async function saveSettings(s: AppSettings, weightKg: number, currentWeight: number | null) {
   await db.settings.put({ ...s, onboarded: true });
@@ -22,10 +25,10 @@ export async function saveSettings(s: AppSettings, weightKg: number, currentWeig
   }
 }
 
-type Sub = 'profile' | 'goal' | 'adjust' | 'backup' | 'storage' | 'ai' | 'faq' | 'terms';
+type Sub = 'profile' | 'goal' | 'adjust' | 'backup' | 'storage' | 'ai' | 'guide' | 'faq' | 'terms';
 const TITLE: Record<Sub, string> = {
   profile: 'プロフィール', goal: '目標', adjust: '目標カロリーの調整', backup: 'バックアップ', storage: '保存領域',
-  ai: 'AI機能', faq: 'よくある質問', terms: '利用規約・注意事項',
+  ai: 'AI機能', guide: '使い方ガイド', faq: 'よくある質問', terms: '利用規約・注意事項',
 };
 
 /** iOS設定風の1行。左に項目名、右に現在値と › */
@@ -39,7 +42,7 @@ function NavRow({ label, value, todo, onClick }: { label: string; value?: string
   );
 }
 
-export function SettingsScreen({ data, persisted, active }: { data: AppData; persisted: boolean | null; active: boolean }) {
+export function SettingsScreen({ data, persisted, active, onRerunSetup }: { data: AppData; persisted: boolean | null; active: boolean; onRerunSetup: () => void }) {
   const { settings, latest } = data;
   const [sub, setSub] = useState<Sub | null>(null);
   const [msg, setMsg] = useState('');
@@ -95,6 +98,7 @@ export function SettingsScreen({ data, persisted, active }: { data: AppData; per
           </div>
         )}
         {sub === 'ai' && <AiSettings active={active} />}
+        {sub === 'guide' && <UserGuide onRerunSetup={onRerunSetup} />}
         {sub === 'faq' && (
           <div>
             {FAQ.map((f) => (
@@ -131,6 +135,7 @@ export function SettingsScreen({ data, persisted, active }: { data: AppData; per
       </div>
       <div className="group-title">情報</div>
       <div className="group">
+        <NavRow label="使い方ガイド" onClick={() => open('guide')} />
         <NavRow label="よくある質問" onClick={() => open('faq')} />
         <NavRow label="利用規約・注意事項" onClick={() => open('terms')} />
       </div>
@@ -141,77 +146,21 @@ export function SettingsScreen({ data, persisted, active }: { data: AppData; per
 }
 
 function AiSettings({ active }: { active: boolean }) {
-  const [key, setKey] = useState(''); // 新しいキーを入力するときだけ使う。保存済みのキーを欄に表示しない(モデル変更などで上書き・削除しないため)
   const [model, setModel] = useState(aiStore.getModelOverride());
   const [editingModel, setEditingModel] = useState(false);
-  const [encEditing, setEncEditing] = useState(false); // 暗号化保存済みのとき、パスフレーズ入力欄を開いているか
   const [consent, setConsent] = useState(aiStore.hasConsent());
   const [note, setNote] = useState('');
-  const [pass, setPass] = useState('');
-  const [changing, setChanging] = useState(false); // 設定済みのキーを変更する入力欄を開いているか。画面を離れると破棄される
-  const [busy, setBusy] = useState(false);
   const [, setRev] = useState(0);
   const refresh = () => setRev((n) => n + 1);
   useKeyVersion(); // 他の画面でロック解除・ロックされたときも表示を更新する
-  // 設定タブを離れたら、入力途中のAPIキーを破棄する(タブは隠すだけで取り外さないため、ここで明示的に消す)
-  useEffect(() => { if (!active) { setKey(''); setChanging(false); setEditingModel(false); setPass(''); setEncEditing(false); } }, [active]);
-  const locked = aiStore.isLocked();
+  useEffect(() => { if (!active) setEditingModel(false); }, [active]);
   const st = useAiStatus();
   return (
     <div>
       {/* 課金の注意は、折りたたまず常に表示する(無料で収める制約の中核) */}
-      <div className="alert" role="note"><AlertIcon /><p>課金(Billing)を紐づけていないGoogle Cloudプロジェクトで発行したAPIキーを使ってください。請求アカウントを紐づけると、無料枠を超えた分が課金される可能性があります。</p></div>
+      <div className="alert" role="note"><AlertIcon /><p>{BILLING_NOTE}</p></div>
 
-      <div className="card" style={{ paddingTop: 14 }}>
-        <h2>APIキー</h2>
-        <div className="kv" style={{ borderTop: 0, paddingTop: 0 }}><span>現在</span><span className={locked ? 'st-lock' : aiStore.getKey() ? 'st-on' : 'st-off'}>{locked ? 'ロック中' : aiStore.getKey() ? '設定済み' : '未設定'}</span></div>
-        {locked ? (
-          <>
-            <p className="body-text">AI機能を使う・APIキーを変更するには、パスフレーズでロックを解除してください。</p>
-            <input type="password" autoComplete="current-password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="パスフレーズ" />
-            <button style={{ width: '100%', marginTop: 8 }} disabled={busy || !pass} onClick={async () => {
-              setBusy(true);
-              const ok = await aiStore.unlock(pass);
-              setBusy(false);
-              if (ok) { setPass(''); setNote('ロックを解除しました。'); } else setNote('パスフレーズが違います。');
-              refresh();
-            }}>{busy ? '解除中…' : 'ロック解除'}</button>
-            <p className="muted" style={{ margin: '14px 0 0' }}>パスフレーズを忘れた場合は、キーを削除して再入力できます。</p>
-            <button className="danger-link left" onClick={() => {
-              if (!confirm('暗号化保存したAPIキーを削除します。パスフレーズを忘れた場合も、削除して入力し直せば再開できます。')) return;
-              aiStore.setKey(''); setKey(''); setPass(''); setNote('APIキーを削除しました。'); refresh();
-            }}>キーを削除</button>
-          </>
-        ) : aiStore.getKey() && !changing ? (
-          // 設定済み: 入力欄は出さない。変更は新しいキーを反映するまで古いキーが残る。削除は確認のうえ
-          <div className="row" style={{ marginTop: 4 }}>
-            <button className="sub" onClick={() => { setKey(''); setChanging(true); }}>キーを変更</button>
-            <button className="danger" onClick={() => {
-              if (!confirm(aiStore.hasVault() ? 'APIキーを削除します。暗号化して保存したキーも消え、元に戻せません。削除しますか?' : 'APIキーを削除します。削除しますか?')) return;
-              aiStore.setKey(''); setKey(''); setNote('APIキーを削除しました。'); refresh();
-            }}>削除</button>
-          </div>
-        ) : (
-          <>
-            <label>{changing ? '新しいAPIキーを入力(バックアップには含まれません)' : 'APIキーを入力(バックアップには含まれません)'}</label>
-            <input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder="AIza..." />
-            <div className="row" style={{ marginTop: 8 }}>
-              <button disabled={!key.trim()} onClick={() => {
-                aiStore.setKey(key.trim()); setKey(''); setChanging(false);
-                setNote(aiStore.hasVault()
-                  ? 'キーを反映しました。暗号化保存したキーは更新されていません。キーを変えた場合は、下の「パスフレーズを変更」から、新しいキーを暗号化し直してください(同じパスフレーズでも構いません)。'
-                  : 'キーを反映しました。キーは、アプリを閉じると消えます。残すには、下で「暗号化して保存」してください。');
-                refresh();
-              }}>キーを反映</button>
-              {changing && <button className="sub" onClick={() => { setKey(''); setChanging(false); }}>キャンセル</button>}
-            </div>
-          </>
-        )}
-        <details className="fold">
-          <summary>APIキーの取得・変更手順</summary>
-          <KeyGuide />
-        </details>
-      </div>
+      <KeyCard active={active} onNote={setNote} />
 
       <div className="card">
         <h2>モデル</h2>
@@ -233,41 +182,7 @@ function AiSettings({ active }: { active: boolean }) {
         )}
       </div>
 
-      {!locked && (
-        <div className="card">
-          <h2>この端末に暗号化して保存(任意)</h2>
-          {aiStore.hasLegacyPlain() && <p className="soft">APIキーが暗号化されずに保存されています。下で暗号化保存すると、平文は削除されます。</p>}
-          <div className="kv" style={{ borderTop: 0, paddingTop: 0 }}><span>状態</span><span>{aiStore.hasVault() ? '暗号化保存済み' : '保存していません'}</span></div>
-          {aiStore.hasVault() && !encEditing ? (
-            // 暗号化保存済み: パスフレーズの入力欄は出さない。キーやパスフレーズを変えたいときだけ「パスフレーズを変更」で開く
-            <div className="row" style={{ marginTop: 4 }}>
-              <button className="sub" onClick={() => { setPass(''); setEncEditing(true); }}>パスフレーズを変更</button>
-              <button className="sub" onClick={() => { aiStore.lock(); setKey(''); refresh(); }}>今すぐロック</button>
-            </div>
-          ) : (
-            <>
-              <input type="password" autoComplete="new-password" value={pass} onChange={(e) => setPass(e.target.value)} placeholder="パスフレーズ(8文字以上)" />
-              <div className="row" style={{ marginTop: 8 }}>
-                <button disabled={busy || pass.length < 8 || (!key.trim() && !aiStore.getKey())} onClick={async () => {
-                  if (pass.length < 8) { setNote('パスフレーズは8文字以上にしてください。'); return; }
-                  setBusy(true);
-                  try {
-                    if (key.trim()) aiStore.setKey(key.trim()); // 入力欄が空なら、いま使っているキーをそのまま保存する
-                    await aiStore.saveEncrypted(pass);
-                    setKey(''); setPass(''); setEncEditing(false); setNote('暗号化して保存しました。');
-                  } catch (e) { setNote(`暗号化に失敗しました: ${(e as Error).message}`); }
-                  setBusy(false); refresh();
-                }}>{busy ? '処理中…' : '暗号化して保存'}</button>
-                {encEditing && <button className="sub" onClick={() => { setPass(''); setEncEditing(false); }}>キャンセル</button>}
-              </div>
-            </>
-          )}
-          <details className="fold">
-            <summary>暗号化保存について</summary>
-            <p className="muted">パスフレーズで暗号化して保存します。暗号化が守るのは「保存されている間」だけで、アプリの使用中は守れません。10分以上アプリを離れて戻るとロックされ、パスフレーズが必要になります。パスフレーズを忘れると復元できないため、その場合はキーを削除して入力し直してください。</p>
-          </details>
-        </div>
-      )}
+      <EncryptCard active={active} onNote={setNote} />
 
       <div className="card">
         <h2>利用状況</h2>

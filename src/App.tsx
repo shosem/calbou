@@ -3,15 +3,15 @@ import type { AppSettings } from './types';
 import { suggestActivityFactor } from './lib/calc';
 import { addDays, toLocalDate } from './lib/dates';
 import { useAppData } from './components/useAppData';
-import { ProfileGoalForm } from './components/ProfileGoalForm';
-import { saveSettings, SettingsScreen } from './components/SettingsScreen';
+import { SettingsScreen } from './components/SettingsScreen';
+import { SetupFlow } from './components/SetupFlow';
 import { HomeScreen } from './components/HomeScreen';
 import { MealsScreen } from './components/MealsScreen';
 import { BodyScreen } from './components/BodyScreen';
 import { GraphScreen } from './components/GraphScreen';
 import { AiBanner } from './components/AiBanner';
 import { setActiveTab } from './lib/aiTask';
-import { InstallScreen, KeyStep, TermsScreen } from './components/Guide';
+import { InstallScreen, TermsScreen } from './components/Guide';
 import { TabIcon } from './components/icons';
 import { installGate } from './lib/platform';
 import { termsStore } from './lib/legalText';
@@ -37,7 +37,11 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('home');
   const [persisted, setPersisted] = useState<boolean | null>(null);
   const [termsOk, setTermsOk] = useState(termsStore.accepted());
-  const [keyStepDone, setKeyStepDone] = useState(false);
+  // 初回セットアップ。プロフィールを保存した時点でデータが「初期設定済み」になるため、フローの最後まで表示を保つ
+  const [firstRun, setFirstRun] = useState(false);
+  const [rerun, setRerun] = useState(false); // 設定 > 使い方ガイド >「初期設定をやり直す」
+  const needsSetup = !data.settings?.onboarded || !data.latest;
+  useEffect(() => { if (data.ready && needsSetup) setFirstRun(true); }, [data.ready, needsSetup]);
 
   useEffect(() => {
     (async () => {
@@ -55,21 +59,18 @@ export default function App() {
 
   if (!data.ready) return <div className="app muted">読み込み中…</div>;
 
-  if (!data.settings?.onboarded || !data.latest) {
-    // 新規: (ホーム画面から起動 →) 規約への同意 → APIキー(任意) → プロフィール
-    if (!termsOk) return <TermsScreen onAccept={() => setTermsOk(true)} />;
-    if (!keyStepDone) return <div className="app"><KeyStep onDone={() => setKeyStepDone(true)} /></div>;
+  // 規約への同意(必須・スキップ不可)が、必ず先。既存ユーザーも、未同意なら一度だけ表示する
+  if (!termsOk) return <TermsScreen onAccept={() => setTermsOk(true)} />;
+
+  // データがなければ初回セットアップ。データがある既存ユーザーには出さない(やり直しは、使い方ガイドから)
+  if (needsSetup || firstRun || rerun) {
     return (
       <div className="app">
-        <h1>初期設定</h1>
-        <ProfileGoalForm initial={data.settings ?? defaultSettings()} currentWeight={data.latest?.weightKg ?? null} submitLabel="はじめる"
-          onSubmit={async ({ settings, weightKg }) => { await saveSettings(settings, weightKg, data.latest?.weightKg ?? null); }} />
+        <SetupFlow initial={data.settings ?? defaultSettings()} currentWeight={data.latest?.weightKg ?? null} allowRestore={!rerun}
+          onFinish={() => { setFirstRun(false); setRerun(false); }} />
       </div>
     );
   }
-
-  // 既存ユーザーも、規約に未同意なら一度だけ同意画面を表示する
-  if (!termsOk) return <TermsScreen onAccept={() => setTermsOk(true)} />;
 
   return (
     <div className="app">
@@ -78,7 +79,7 @@ export default function App() {
       <div hidden={tab !== 'meals'}><MealsScreen data={data} /></div>
       <div hidden={tab !== 'body'}><BodyScreen data={data} /></div>
       <div hidden={tab !== 'graph'}><GraphScreen data={data} /></div>
-      <div hidden={tab !== 'settings'}><SettingsScreen active={tab === 'settings'} data={data} persisted={persisted} /></div>
+      <div hidden={tab !== 'settings'}><SettingsScreen active={tab === 'settings'} data={data} persisted={persisted} onRerunSetup={() => setRerun(true)} /></div>
       <AiBanner go={setTab} />
       <nav>{TABS.map(([k, l]) => (
         <button key={k} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>

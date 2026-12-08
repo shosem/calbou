@@ -119,9 +119,13 @@ h1 + div > .card:first-child { padding-top:8px; } /* サブ画面の最初のカ
 /* 折りたたみ(details)の三角はブラウザ標準を消し、設定一覧と同じ › に統一する(閉=›、開=下向きに回転) */
 summary { list-style:none; display:flex; align-items:center; gap:6px; }
 summary::-webkit-details-marker { display:none; }
-summary::before { content:'›'; color:var(--dis); font-size:18px; line-height:1; font-weight:400; transition:transform .15s; flex:none; }
+summary::before { content:'›'; color:var(--dis); font-size:18px; line-height:1; font-weight:400; flex:none; }
 details[open] > summary::before { transform:rotate(90deg); }
 
 .st-on { color:var(--g); font-weight:700; } .st-off { color:var(--m); } .st-lock { color:var(--t); font-weight:700; } /* キー状態: 設定済み=緑、未設定=グレー、ロック中=濃色 */
 .body-text { color:var(--t); font-size:13px; line-height:1.65; margin:0 0 8px; } button.danger-link.left { margin:0; padding:0; text-align:left; }
 .badge-todo { color:var(--orange-text); font-weight:600; } /* 設定一覧の「未設定・未実施・未許可」。バッジではなく橙の文字 */
+
+/* 初回フロー・ガイド */
+ul.flow-list { margin:0 0 16px; padding-left:20px; font-size:14px; line-height:1.8; }
+a.btn-link { display:flex; align-items:center; justify-content:center; min-height:44px; margin:8px 0 4px; border:1px solid var(--g); border-radius:10px; color:var(--g); font-size:14px; font-weight:600; text-decoration:none; }

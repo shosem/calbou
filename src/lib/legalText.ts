@@ -63,14 +63,23 @@ export const TERMS_SECTIONS: Section[] = [
 export const TERMS_CHECK_LABEL = '上記をすべて読み、18歳以上であることを確認し、内容に同意します。';
 
 /** APIキーの取得・変更の手順。Google側の画面名や仕様は変わることがある */
-export const AI_STUDIO_URL = 'https://aistudio.google.com';
+export const AI_STUDIO_URL = 'https://aistudio.google.com/apikey';
 /** {link} は画面側で AI_STUDIO_URL へのリンクに置き換える */
 export const KEY_STEPS: string[] = [
-  'Google AI Studio({link})に、Googleアカウントでログインします。',
-  '「Get API key」から、新しいプロジェクトを作成して、APIキーを発行します。このアプリ専用の新しいプロジェクトを使ってください。',
-  'そのプロジェクトに、請求(Billing)アカウントを紐づけないでください。Google Cloudの課金画面で、そのプロジェクトに請求先がないことを確認できます。',
-  '発行したキー(AIza... で始まる文字列)をコピーし、このアプリの設定画面に貼り付けて保存します。',
-  'キーを変更したいときは、新しいキーを貼り付けて保存します。暗号化保存のパスフレーズを忘れたときは、キーを削除して、あらためて貼り付けてください。',
+  'Google AI Studio({link})の「API キー」のページを開きます。',
+  'Googleアカウントでログインし、規約に同意します。',
+  '初めての方は、プロジェクトとキーが自動で作られます。追加で作る場合は、「Create API key」→ キーの名前を入力 → プロジェクトを選ぶ →「Create key」を押します。',
+  '表示されたキーをコピーして、このアプリに戻ります。',
+  'アプリのAPIキーの入力欄に貼り付けて、「キーを反映」を押します。',
+];
+
+/** 課金の注意(「課金されません」と断定しない。CLAUDE.md 制約1)。設定のAI機能・初回フロー・ガイドで共用する */
+export const BILLING_NOTE = '課金(Billing)を紐づけていないGoogle Cloudプロジェクトで発行したAPIキーを使ってください。請求アカウントを紐づけると、無料枠を超えた分が課金される可能性があります。';
+
+/** 「キーがうまく作れないとき」(初回フローでは折りたたみ) */
+export const KEY_TROUBLE_NOTES: string[] = [
+  'すでにGoogle Cloudを使っている方は、プロジェクトが表示されないことがあります。その場合は、AI Studioの「Projects」→「Import projects」から取り込んでください。',
+  'キーはパスワードと同じです。人に見せたり、SNSなどに載せたりしないでください。',
 ];
 
 export const KEY_GUIDE_NOTES: string[] = [
