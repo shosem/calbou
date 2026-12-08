@@ -56,7 +56,7 @@ button.link { background:none; border:none; color:var(--g); font-size:13px; font
 .head .date { color:var(--m); font-size:12px; } .head .ai { color:var(--g); font-size:12px; font-weight:700; } .head .ai.off { color:var(--m); font-weight:600; }
 .kcal-label { color:var(--m); font-size:12px; margin-bottom:2px; }
 .big .unit { font-size:15px; font-weight:600; color:var(--m); margin-left:4px; }
-.kcal-note { color:var(--m); font-size:12px; margin-bottom:18px; }
+.kcal-note { font-size:13px; margin-bottom:18px; }
 .pfc-row { padding:10px 0 12px; }
 .pfc-row .bar { margin:0; }
 .pfc-top { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:7px; font-size:13px; }

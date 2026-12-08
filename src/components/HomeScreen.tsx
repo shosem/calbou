@@ -34,6 +34,7 @@ export function HomeScreen({ data, go }: { data: AppData; go: (t: 'meals' | 'set
   const total = sumEntries(entries);
   if (!settings || !targets || !latest) return null;
   const remain = targets.calories - total.caloriesKcal;
+  const over = remain < 0;
   const sorted = [...data.body].sort((a, b) => b.measuredAt.localeCompare(a.measuredAt));
   const latestFat = sorted.find((b) => b.bodyFatPercent != null);
 
@@ -61,10 +62,14 @@ export function HomeScreen({ data, go }: { data: AppData; go: (t: 'meals' | 'set
         </>
       )}
 
-      <div className="kcal-label">{remain >= 0 ? '残りカロリー' : '目標を超過'}</div>
-      <div className={`big ${remain < 0 ? 'over' : ''}`}>{n0(Math.abs(remain))}<span className="unit">kcal{remain < 0 ? ' 超過' : ''}</span></div>
-      <Bar value={total.caloriesKcal} max={targets.calories} over={remain < 0} large />
-      <div className="kcal-note">摂取 {n0(total.caloriesKcal)} / 目標 {n0(targets.calories)} kcal</div>
+      <div className="kcal-label">摂取カロリー</div>
+      <div className={`big ${over ? 'over' : ''}`}>{n0(total.caloriesKcal)}<span className="unit">kcal</span></div>
+      <Bar value={total.caloriesKcal} max={targets.calories} over={over} large />
+      {/* PFCの行と同じ形: 摂取 / 目標 あと(超過のときは橙で「超過」) */}
+      <div className={`kcal-note pfc-val${over ? ' is-over' : ''}`}>
+        <b>{n0(total.caloriesKcal)}</b> / {n0(targets.calories)}kcal
+        <span className="remain">{over ? '超過' : `あと ${n0(remain)}kcal`}</span>
+      </div>
 
       <hr className="hairline" />
       <PfcRows total={total} targets={targets} />
