@@ -83,7 +83,6 @@ export function ProposalHistory({ data }: { data: AppData }) {
   const nextDate = last ? new Date(new Date(last.createdAt).getTime() + REVIEW_INTERVAL_DAYS * 86400000) : null;
   return (
     <div className="card">
-      <h2>目標カロリーの調整</h2>
       <p className="muted" style={{ margin: '0 0 4px' }}>2週間ごとに進捗を判定し、変更を提案します。承認するまで目標カロリーは変わりません。</p>
       <p className="muted" style={{ margin: 0 }}>
         現在の補正 {sign(data.settings.goal.calorieAdjustmentKcal)}kcal ・ {due ? '判定の時期です(ホームから判定できます)' : `次回の判定は ${nextDate ? toLocalDate(nextDate) : '—'} 以降`}

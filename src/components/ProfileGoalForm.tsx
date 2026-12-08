@@ -6,8 +6,10 @@ import { NumField, f1 } from './ui';
 export interface FormResult { settings: AppSettings; weightKg: number }
 
 /** 初期設定と設定画面で共通のフォーム */
-export function ProfileGoalForm({ initial, currentWeight, submitLabel, onSubmit }: {
+export function ProfileGoalForm({ initial, currentWeight, submitLabel, onSubmit, only }: {
   initial: AppSettings; currentWeight: number | null; submitLabel: string; onSubmit: (r: FormResult) => void;
+  /** 指定すると、その区分だけを表示する(設定のサブ画面用)。省略時は両方(初期設定) */
+  only?: 'profile' | 'goal';
 }) {
   const [s, setS] = useState<AppSettings>(initial);
   const [weight, setWeight] = useState<number>(currentWeight ?? 70);
@@ -27,8 +29,8 @@ export function ProfileGoalForm({ initial, currentWeight, submitLabel, onSubmit 
 
   return (
     <div>
-      <div className="card">
-        <h2>プロフィール</h2>
+      {only !== 'goal' && <div className="card">
+        {!only && <h2>プロフィール</h2>}
         <label>性別</label>
         <select value={s.profile.sex} onChange={(e) => setProfile({ sex: e.target.value as 'male' | 'female' })}>
           <option value="male">男</option><option value="female">女</option>
@@ -48,10 +50,10 @@ export function ProfileGoalForm({ initial, currentWeight, submitLabel, onSubmit 
         {factorTouched && s.profile.activityFactor !== suggested && (
           <button className="sub small" onClick={() => { setFactorTouched(false); setProfile({ activityFactor: suggested }); }}>提案値に戻す</button>
         )}
-      </div>
+      </div>}
 
-      <div className="card">
-        <h2>目標</h2>
+      {only !== 'profile' && <div className="card">
+        {!only && <h2>目標</h2>}
         <div className="grid2">
           <NumField label="目標体重(kg)" value={s.goal.targetWeightKg} onChange={(v) => setGoal({ targetWeightKg: v ?? 0 })} />
           <NumField label="目標体脂肪率(%)" value={s.goal.targetBodyFatPercent} onChange={(v) => setGoal({ targetBodyFatPercent: v ?? 0 })} />
@@ -73,7 +75,7 @@ export function ProfileGoalForm({ initial, currentWeight, submitLabel, onSubmit 
         {!feas && <p className="warn">開始日より後の目標日を設定してください。</p>}
         <NumField label={`たんぱく質係数(g/kg、${PROTEIN_COEF_MIN}〜${PROTEIN_COEF_MAX})`} value={s.proteinCoef}
           onChange={(v) => set({ proteinCoef: Math.min(PROTEIN_COEF_MAX, Math.max(PROTEIN_COEF_MIN, v ?? 2.2)) })} />
-      </div>
+      </div>}
 
       <button style={{ width: '100%' }} disabled={!valid} onClick={() => onSubmit({ settings: s, weightKg: weight })}>{submitLabel}</button>
     </div>

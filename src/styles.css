@@ -12,6 +12,7 @@
   --track:#EFEFED;        /* バーの下地 */
   --soft:#F6F6F4;         /* 注意書き・確認ボックスの下地 */
   --bg:#fff;
+  --alert-bg:#FFF8E1; --alert-line:#F0DDA0; --alert-text:#5E3F00; /* 注意ボックス */
 }
 * { box-sizing: border-box; }
 body { margin:0; background:var(--bg); color:var(--t); font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Hiragino Kaku Gothic ProN",sans-serif; font-size:14px; font-variant-numeric:tabular-nums; -webkit-font-smoothing:antialiased; }
@@ -97,3 +98,30 @@ button.link.tight::after { content:''; position:absolute; left:-8px; right:-8px;
 /* グラフタブ: 「目標までの残り」の行リスト */
 .kv { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:10px 0; border-top:1px solid var(--line); font-size:14px; }
 .kv:first-of-type { border-top:0; padding-top:4px; } .kv > span:first-child { color:var(--m); font-size:13px; }
+
+/* 設定タブ: iOS設定風のグループリスト */
+.group { margin:0 0 24px; } /* グループ間は余白で区切り、線は各行の下だけ(最後の行の下線がグループの末尾の線になる) */
+button.nav-row { display:flex; justify-content:space-between; align-items:center; gap:12px; width:100%; min-height:48px; padding:0; background:none; color:var(--t); border:0; border-bottom:1px solid var(--line); border-radius:0; font-size:15px; font-weight:400; text-align:left; }
+.nav-val { display:flex; align-items:center; gap:6px; color:var(--m); font-size:13px; } .chev { color:var(--dis); font-size:20px; line-height:1; }
+button.back { padding:0; margin:0 0 2px; }
+button.danger-link { display:block; margin:8px auto 0; background:none; border:0; color:var(--r); font-size:14px; font-weight:600; min-height:44px; }
+/* 注意ボックス(薄い黄色背景+濃い茶系の文字+ラインアイコン)。課金の注意など、読み飛ばされたくない1か所だけに使う */
+.alert { display:flex; gap:10px; align-items:flex-start; background:var(--alert-bg); color:var(--alert-text); border:1px solid var(--alert-line); border-radius:12px; padding:12px; margin:4px 0 0; font-size:13px; line-height:1.65; } .alert p { margin:0; }
+details.fold { margin-top:10px; } details.fold summary { color:var(--g); font-size:13px; font-weight:600; min-height:32px; display:flex; align-items:center; cursor:pointer; }
+details.faq { border-bottom:1px solid var(--line); } details.faq:first-child { border-top:1px solid var(--line); }
+details.faq summary { padding:14px 0; font-size:14px; font-weight:600; line-height:1.5; cursor:pointer; } details.faq p { margin:0 0 14px; color:var(--m); font-size:13px; line-height:1.7; }
+/* 日付入力が iOS で枠からはみ出さないようにする */
+.grid2 > div, .grid3 > div { min-width:0; }
+input[type=date], input[type=datetime-local] { min-width:0; max-width:100%; -webkit-appearance:none; appearance:none; min-height:44px; }
+h1 + div > .card:first-child { padding-top:8px; } /* サブ画面の最初のカード */
+.group-title { color:var(--m); font-size:12px; font-weight:600; margin:0 0 2px; } /* 設定一覧のセクション見出し。区切りの線は、グループ側の行の下線だけ */
+
+/* 折りたたみ(details)の三角はブラウザ標準を消し、設定一覧と同じ › に統一する(閉=›、開=下向きに回転) */
+summary { list-style:none; display:flex; align-items:center; gap:6px; }
+summary::-webkit-details-marker { display:none; }
+summary::before { content:'›'; color:var(--dis); font-size:18px; line-height:1; font-weight:400; transition:transform .15s; flex:none; }
+details[open] > summary::before { transform:rotate(90deg); }
+
+.st-on { color:var(--g); font-weight:700; } .st-off { color:var(--m); } .st-lock { color:var(--t); font-weight:700; } /* キー状態: 設定済み=緑、未設定=グレー、ロック中=濃色 */
+.body-text { color:var(--t); font-size:13px; line-height:1.65; margin:0 0 8px; } button.danger-link.left { margin:0; padding:0; text-align:left; }
+.badge-todo { color:var(--orange-text); font-weight:600; } /* 設定一覧の「未設定・未実施・未許可」。バッジではなく橙の文字 */

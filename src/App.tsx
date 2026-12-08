@@ -78,7 +78,7 @@ export default function App() {
       <div hidden={tab !== 'meals'}><MealsScreen data={data} /></div>
       <div hidden={tab !== 'body'}><BodyScreen data={data} /></div>
       <div hidden={tab !== 'graph'}><GraphScreen data={data} /></div>
-      <div hidden={tab !== 'settings'}><SettingsScreen data={data} persisted={persisted} /></div>
+      <div hidden={tab !== 'settings'}><SettingsScreen active={tab === 'settings'} data={data} persisted={persisted} /></div>
       <AiBanner go={setTab} />
       <nav>{TABS.map(([k, l]) => (
         <button key={k} className={tab === k ? 'on' : ''} aria-current={tab === k ? 'page' : undefined} onClick={() => setTab(k)}>
