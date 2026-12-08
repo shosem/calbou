@@ -5,6 +5,8 @@ import { toLocalDateTime } from '../lib/dates';
 import type { AppData } from './useAppData';
 import { NumField, f1 } from './ui';
 import { PhotoRunner } from './PhotoRunner';
+import { CameraIcon } from './icons';
+import { muscleLabel, muscleOf } from '../lib/muscle';
 import { BodySummary } from './BodySummary';
 import { useConsume } from '../lib/aiTask';
 import { analyzeSheet } from '../lib/aiPrompts';
@@ -103,18 +105,23 @@ export function BodyScreen({ data }: { data: AppData }) {
     <div>
       <h1>体組成・体重</h1>
       <BodySummary data={data} />
-      <div className="row" style={{ marginBottom: 12 }}>
-        <button onClick={() => setForm({ rec: blank(), isNew: true })}>＋ 手入力で記録</button>
-        <button className="sub" onClick={() => setScan(true)}>📷 シートを読み取る</button>
+      <div className="rec-actions">
+        <button onClick={() => setForm({ rec: blank(), isNew: true })}>手入力で記録</button>
+        <button className="link" onClick={() => setScan(true)}><CameraIcon />シートを読み取る</button>
       </div>
       <div className="card">
+        <h2>履歴</h2>
         {list.length === 0 && <p className="muted">記録がありません。</p>}
-        {list.map((b) => (
-          <div className="item" key={b.id} onClick={() => setForm({ rec: b, isNew: false })}>
-            <div>{b.measuredAt.replace('T', ' ')}<div className="muted">{b.source === 'quick' ? 'クイック入力' : b.memo ?? ''}</div></div>
-            <div style={{ textAlign: 'right' }}>{f1(b.weightKg)}kg<div className="muted">{b.bodyFatPercent != null ? `${f1(b.bodyFatPercent)}%` : ''}{b.muscleKg != null ? ` 筋${f1(b.muscleKg)}kg` : ''}</div></div>
-          </div>
-        ))}
+        {list.map((b) => {
+          const mu = muscleOf(b);
+          const sub = [b.bodyFatPercent != null ? `体脂肪率 ${f1(b.bodyFatPercent)}%` : '', mu ? `${muscleLabel(b)} ${f1(mu.v)}kg` : ''].filter(Boolean).join(' ・ ');
+          return (
+            <div className="item" key={b.id} onClick={() => setForm({ rec: b, isNew: false })}>
+              <div>{b.measuredAt.replace('T', ' ')}<div className="muted">{b.source === 'quick' ? 'クイック入力' : b.memo ?? ''}</div></div>
+              <div style={{ textAlign: 'right' }}>{f1(b.weightKg)}kg<div className="muted">{sub}</div></div>
+            </div>
+          );
+        })}
       </div>
     </div>
   );

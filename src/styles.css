@@ -79,3 +79,21 @@ button.link { background:none; border:none; color:var(--g); font-size:13px; font
 .meal-empty { margin:0; padding:6px 0 10px; border-bottom:1px solid var(--line); }
 button.link.tight { min-height:28px; position:relative; }
 button.link.tight::after { content:''; position:absolute; left:-8px; right:-8px; top:-8px; bottom:-8px; } /* 見た目は小さくても、タップ範囲は44px */
+
+/* 体組成タブ: 最新値の2×2グリッド(枠なし・ヘアライン区切り)と、セグメント風の比較切替 */
+.seg { display:flex; gap:2px; padding:2px; background:var(--track); border-radius:10px; margin:2px 0 6px; }
+.seg button { flex:1; min-height:40px; padding:0 4px; background:transparent; color:var(--m); border:0; border-radius:8px; font-size:13px; font-weight:600; }
+.seg button.on { background:#fff; color:var(--t); box-shadow:0 1px 2px rgba(0,0,0,.12); }
+.stat-grid { display:grid; grid-template-columns:1fr 1fr; }
+.stat { padding:14px 0 14px; border-bottom:1px solid var(--line); }
+.stat:nth-child(odd) { padding-right:14px; border-right:1px solid var(--line); }
+.stat:nth-child(even) { padding-left:16px; }
+.stat-label { color:var(--m); font-size:12px; margin-bottom:2px; }
+.stat-v { font-size:26px; font-weight:700; line-height:1.15; } .stat-v .unit { font-size:12px; font-weight:600; color:var(--m); margin-left:3px; } .stat-v.dim { color:var(--dis); }
+.stat-sub { color:var(--m); font-size:12px; margin-top:2px; }
+.stat-note { color:var(--m); font-size:12px; padding:10px 0 0; }
+.rec-actions { display:flex; align-items:center; gap:12px; margin:4px 0 4px; } .rec-actions > button:first-child { flex:1; }
+
+/* グラフタブ: 「目標までの残り」の行リスト */
+.kv { display:flex; justify-content:space-between; align-items:baseline; gap:12px; padding:10px 0; border-top:1px solid var(--line); font-size:14px; }
+.kv:first-of-type { border-top:0; padding-top:4px; } .kv > span:first-child { color:var(--m); font-size:13px; }
