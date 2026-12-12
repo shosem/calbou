@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { db, newId } from '../db';
-import type { Category, MealEntry, MealItem, MyFood } from '../types';
+import type { Category, MealEntry, MealItem, MyFood, MyFoodView } from '../types';
+import { groupMyFoods, readMyFoodView } from '../lib/myFoods';
 import { CATEGORIES, CATEGORY_LABEL, scaleItem, sumItems } from '../lib/calc';
 import { addDays, toLocalDate } from '../lib/dates';
 import type { AppData } from './useAppData';
@@ -141,54 +142,103 @@ function AddPanel({ data, date, category, onClose, onAdd, onAiStarted }: {
       </div>
       {tab === 'manual' && <ItemForm initial={blankItem()} submitLabel="追加" showRescale={false} onCancel={onClose} onSubmit={(it) => onAdd([it])} />}
       {(tab === 'photo' || tab === 'text') && <AiPanel key={tab} mode={tab} date={date} category={category} onStarted={onAiStarted} onCancel={onClose} />}
-      {tab === 'my' && <MyFoodPicker foods={data.myFoods} onPick={(it) => onAdd([it])} onAiStarted={onAiStarted} />}
+      {tab === 'my' && <MyFoodPicker foods={data.myFoods} view={readMyFoodView(data.settings?.myFoodView)} onAdd={onAdd} onAiStarted={onAiStarted} />}
       {tab === 'history' && <HistoryPicker data={data} onPick={(it) => onAdd([it])} onAiStarted={onAiStarted} />}
     </div>
   );
 }
 
-function MyFoodPicker({ foods, onPick, onAiStarted }: { foods: MyFood[]; onPick: (i: MealItem) => void; onAiStarted: () => void }) {
-  const [sel, setSel] = useState<MyFood | null>(null);
-  const [n, setN] = useState(1);
+const QTY = [0.5, 1, 1.5, 2, 3];
+const myFoodItem = (f: MyFood, n: number): MealItem => ({
+  ...scaleItem({ name: f.name, amount: f.servingAmount, unit: f.servingUnit, caloriesKcal: f.caloriesKcal, proteinG: f.proteinG, fatG: f.fatG, carbsG: f.carbsG, fiberG: f.fiberG, saltG: f.saltG, source: 'my_food' }, n),
+  source: 'my_food',
+});
+
+/** 何回分の入力。空欄にして打ち替えられるよう、入力中の文字列を別に持つ */
+function QtyField({ value, onChange }: { value: number; onChange: (n: number) => void }) {
+  const [text, setText] = useState<string | null>(null);
+  return (
+    <input className="mf-qty-input" type="number" inputMode="decimal" step="any" aria-label="何回分"
+      value={text ?? String(value)}
+      onChange={(e) => { setText(e.target.value); const n = Number(e.target.value); onChange(e.target.value === '' || Number.isNaN(n) ? 0 : n); }}
+      onFocus={(e) => { const el = e.currentTarget; setTimeout(() => el.select(), 0); }}
+      onBlur={() => setText(null)} />
+  );
+}
+
+/** マイ食品を複数選んで、まとめて追加する。タップした順に番号が付き、その順で食事に入る */
+function MyFoodPicker({ foods, view, onAdd, onAiStarted }: {
+  foods: MyFood[]; view: MyFoodView; onAdd: (items: MealItem[]) => void; onAiStarted: () => void;
+}) {
+  const [picks, setPicks] = useState<{ id: string; n: number }[]>([]);
   const [edit, setEdit] = useState<MyFood | 'new' | null>(null);
 
   if (edit) return <MyFoodEditor initial={edit === 'new' ? null : edit} onAiStarted={onAiStarted} onDone={() => setEdit(null)} />;
-  if (sel) {
-    const base: MealItem = { name: sel.name, amount: sel.servingAmount, unit: sel.servingUnit, caloriesKcal: sel.caloriesKcal, proteinG: sel.proteinG, fatG: sel.fatG, carbsG: sel.carbsG, fiberG: sel.fiberG, saltG: sel.saltG, source: 'my_food' };
-    const it = { ...scaleItem(base, n), source: 'my_food' as const };
-    return (
-      <div>
-        <h3>{sel.name}(1回分 {sel.servingAmount}{sel.servingUnit})</h3>
-        <NumField label="何回分(人前・スクープ数など)" value={n} onChange={(v) => setN(v ?? 0)} />
-        <div className="row" style={{ marginTop: 6 }}>
-          {[0.5, 1, 1.5, 2, 3].map((q) => (
-            <button key={q} className={`small ${n === q ? '' : 'sub'}`} onClick={() => setN(q)}>{q}</button>
-          ))}
-        </div>
-        <p className="muted">→ {f1(it.amount)}{it.unit} / {it.caloriesKcal}kcal P{it.proteinG} F{it.fatG} C{it.carbsG}</p>
-        <div className="row"><button className="sub" onClick={() => setSel(null)}>戻る</button><button disabled={n <= 0} onClick={() => onPick(it)}>追加</button></div>
-      </div>
-    );
-  }
+
+  const byId = new Map(foods.map((f) => [f.id, f]));
+  const live = picks.filter((p) => byId.has(p.id)); // 編集画面で削除されたものは外す
+  const items = live.filter((p) => p.n > 0).map((p) => myFoodItem(byId.get(p.id)!, p.n));
+  const total = sumItems(items);
+  const groups = groupMyFoods(foods, view);
+  const toggle = (id: string) => setPicks((ps) => ps.some((p) => p.id === id) ? ps.filter((p) => p.id !== id) : [...ps, { id, n: 1 }]);
+  const setN = (id: string, n: number) => setPicks((ps) => ps.map((p) => (p.id === id ? { ...p, n } : p)));
+  const saveView = (patch: Partial<MyFoodView>) => db.settings.update('main', { myFoodView: { ...view, ...patch } });
+  const dirName = view.sort === 'created' ? (view.desc ? '新しい順' : '古い順') : (view.desc ? '降順' : '昇順');
+
   return (
     <div>
       <button className="sub small" onClick={() => setEdit('new')}>＋マイ食品を登録</button>
       {foods.length === 0 && <p className="muted">マイ食品はまだありません。</p>}
-      {(['food', 'supplement'] as const).map((cat) => {
-        const list = foods.filter((f) => f.category === cat);
-        if (!list.length) return null;
-        return (
-          <div key={cat}>
-            <h3>{cat === 'food' ? '食品' : 'プロテイン・サプリ'}</h3>
-            {list.map((f) => (
-              <div className="item" key={f.id}>
-                <div onClick={() => { setSel(f); setN(1); }} style={{ flex: 1 }}>{f.name}<div className="muted">{f.servingAmount}{f.servingUnit} / {f.caloriesKcal}kcal P{f.proteinG}</div></div>
-                <button className="sub small fit" onClick={() => setEdit(f)}>編集</button>
+      {foods.length > 1 && (
+        <div className="row mf-sort">
+          <select aria-label="並び順" value={view.sort} onChange={(e) => saveView({ sort: e.target.value as MyFoodView['sort'] })}>
+            <option value="created">登録順</option><option value="name">あいうえお順</option>
+          </select>
+          <button className="sub small fit mf-dir" aria-label={`並びの向き: ${dirName}(タップで逆にする)`} onClick={() => saveView({ desc: !view.desc })}>{view.desc ? '↓' : '↑'}</button>
+        </div>
+      )}
+      {foods.length > 0 && <p className="muted mf-hint">タップで選択(複数可)。選んだ順に番号が付きます。</p>}
+      {groups.map((g) => (
+        <div key={g.key}>
+          <h3>{g.title}</h3>
+          {g.foods.map((f) => {
+            const i = live.findIndex((p) => p.id === f.id);
+            const p = i >= 0 ? live[i] : null;
+            const it = p ? myFoodItem(f, p.n) : null;
+            return (
+              <div className={`mf-item${p ? ' is-picked' : ''}`} key={f.id}>
+                <div className="mf-head">
+                  <button className="mf-pick" aria-pressed={!!p} onClick={() => toggle(f.id)}>
+                    <span className={`mf-num${p ? ' on' : ''}`} aria-hidden="true">{p ? i + 1 : ''}</span>
+                    <span className="mf-body">{f.name}
+                      <span className="muted">{f1(f.servingAmount)}{f.servingUnit} / {n0(f.caloriesKcal)}kcal P{f1(f.proteinG)} F{f1(f.fatG)} C{f1(f.carbsG)}</span>
+                    </span>
+                  </button>
+                  <button className={`link tight fit mf-star${f.favorite ? ' on' : ''}`} aria-pressed={f.favorite === true}
+                    aria-label={f.favorite ? 'お気に入りから外す' : 'お気に入りに追加'}
+                    onClick={() => db.myFoods.update(f.id, { favorite: !f.favorite })}>{f.favorite ? '★' : '☆'}</button>
+                  <button className="sub small fit" onClick={() => setEdit(f)}>編集</button>
+                </div>
+                {p && it && (
+                  <div className="mf-qty">
+                    <div className="row">
+                      {QTY.map((q) => <button key={q} className={`small ${p.n === q ? '' : 'sub'}`} onClick={() => setN(f.id, q)}>{q}</button>)}
+                      <QtyField value={p.n} onChange={(n) => setN(f.id, n)} />
+                    </div>
+                    <p className="muted">{f1(p.n)}回分 → {f1(it.amount)}{it.unit} / {n0(it.caloriesKcal)}kcal P{f1(it.proteinG)} F{f1(it.fatG)} C{f1(it.carbsG)}</p>
+                  </div>
+                )}
               </div>
-            ))}
-          </div>
-        );
-      })}
+            );
+          })}
+        </div>
+      ))}
+      {live.length > 0 && (
+        <div className="row mf-footer">
+          <button className="sub fit" onClick={() => setPicks([])}>解除</button>
+          <button disabled={items.length === 0} onClick={() => onAdd(items)}>{items.length}件を追加(計 {n0(total.caloriesKcal)}kcal)</button>
+        </div>
+      )}
     </div>
   );
 }
@@ -224,7 +274,8 @@ function MyFoodEditor({ initial, prefill, fromItem, onDone, onAiStarted }: {
       </select>
       <ItemForm key={scanned ? 'scanned' : 'init'} initial={item} submitLabel="保存" showRescale={false} onCancel={onDone}
         onSubmit={async (it) => {
-          const f: MyFood = { id: initial?.id ?? newId(), name: it.name, category, servingAmount: it.amount, servingUnit: it.unit, caloriesKcal: it.caloriesKcal, proteinG: it.proteinG, fatG: it.fatG, carbsG: it.carbsG, fiberG: it.fiberG, saltG: it.saltG };
+          // 登録日時・お気に入りは、編集しても引き継ぐ
+          const f: MyFood = { ...(initial ?? { createdAt: new Date().toISOString() }), id: initial?.id ?? newId(), name: it.name, category, servingAmount: it.amount, servingUnit: it.unit, caloriesKcal: it.caloriesKcal, proteinG: it.proteinG, fatG: it.fatG, carbsG: it.carbsG, fiberG: it.fiberG, saltG: it.saltG };
           await db.myFoods.put(f); onDone();
         }} />
       {initial && <button className="danger" style={{ width: '100%', marginTop: 8 }}

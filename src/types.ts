@@ -54,6 +54,15 @@ export interface MyFood {
   carbsG: number;
   fiberG: number | null;
   saltG: number | null;
+  /** 登録日時(ISO)。この項目の追加前に登録したものには無い */
+  createdAt?: string;
+  favorite?: boolean;
+}
+
+/** マイ食品一覧の並び。設定に保存し、バックアップにも含める */
+export interface MyFoodView {
+  sort: 'created' | 'name';
+  desc: boolean;
 }
 
 export interface BodyComposition {
@@ -104,4 +113,6 @@ export interface AppSettings {
   proteinCoef: number; // 1.6〜2.4
   onboarded: boolean;
   lastBackupAt: string | null;
+  /** 無ければ既定(登録順・昇順) */
+  myFoodView?: MyFoodView;
 }

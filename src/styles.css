@@ -129,3 +129,22 @@ details[open] > summary::before { transform:rotate(90deg); }
 /* 初回フロー・ガイド */
 ul.flow-list { margin:0 0 16px; padding-left:20px; font-size:14px; line-height:1.8; }
 a.btn-link { display:flex; align-items:center; justify-content:center; min-height:44px; margin:8px 0 4px; border:1px solid var(--g); border-radius:10px; color:var(--g); font-size:14px; font-weight:600; text-decoration:none; }
+
+/* マイ食品の選択(まとめて追加)。選んだ順の番号を左の丸に出す */
+.mf-sort { margin:12px 0 0; } .mf-sort select { padding:7px 10px; }
+.mf-hint { margin:8px 0 0; font-size:12px; }
+/* 選択中の背景は、左右に8pxはみ出させて角丸12pxで塗る。区切り線は本文幅のまま、疑似要素で引く */
+.mf-item { position:relative; margin:0 -8px; padding:0 8px; border-radius:12px; }
+.mf-item::before { content:''; position:absolute; top:0; left:8px; right:8px; height:1px; background:var(--line); }
+.mf-item.is-picked { background:var(--soft); }
+.mf-item.is-picked::before, .mf-item.is-picked + .mf-item::before { display:none; }
+button.mf-dir { width:44px; padding:5px 0; font-size:16px; }
+.mf-head { display:flex; align-items:center; gap:6px; }
+button.mf-pick { flex:1; min-width:0; display:flex; align-items:center; gap:10px; padding:8px 4px; min-height:52px; background:none; border:0; border-radius:0; color:var(--t); font-weight:400; text-align:left; }
+.mf-body { display:flex; flex-direction:column; min-width:0; } .mf-body .muted { font-size:12px; }
+.mf-num { flex:0 0 auto; width:24px; height:24px; border-radius:50%; border:1.5px solid var(--field); display:inline-flex; align-items:center; justify-content:center; font-size:12px; font-weight:700; color:#fff; }
+.mf-num.on { background:var(--g); border-color:var(--g); }
+button.mf-star { font-size:20px; color:var(--dis); } button.mf-star.on { color:var(--g); }
+.mf-qty { padding:0 4px 8px 38px; } .mf-qty p { margin:6px 0 0; }
+.mf-qty-input { padding:5px 8px; min-height:36px; text-align:center; }
+.mf-footer { position:sticky; bottom:calc(60px + env(safe-area-inset-bottom)); background:#fff; padding:10px 0; margin-top:12px; border-top:1px solid var(--line); z-index:4; }
