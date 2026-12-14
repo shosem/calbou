@@ -34,7 +34,7 @@ export function UnlockCard({ onCancel, extra }: { onCancel?: () => void; extra?:
 export function InstallScreen({ kind }: { kind: 'add_to_home' | 'open_in_safari' }) {
   return (
     <div className="app">
-      <h1>筋トレ栄養管理</h1>
+      <h1>calbou</h1>
       <div className="card">
         {kind === 'open_in_safari' ? (
           <>

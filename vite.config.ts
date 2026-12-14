@@ -38,8 +38,8 @@ export default defineConfig({
       registerType: 'autoUpdate',
       includeAssets: ['apple-touch-icon.png', 'favicon.svg', 'favicon.ico'],
       manifest: {
-        name: '筋トレ栄養管理',
-        short_name: '栄養管理',
+        name: 'calbou｜筋トレのための、食事管理の相棒',
+        short_name: 'calbou',
         lang: 'ja',
         display: 'standalone',
         start_url: './',
