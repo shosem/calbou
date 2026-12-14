@@ -54,7 +54,7 @@ export function KeyCard({ active = true, onNote, showGuide = true, reflectedNote
       ) : (
         <>
           <label>{changing ? '新しいAPIキーを入力(バックアップには含まれません)' : 'APIキーを入力(バックアップには含まれません)'}</label>
-          <input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} placeholder="AIza..." />
+          <input type="password" autoComplete="off" value={key} onChange={(e) => setKey(e.target.value)} />
           <div className="row" style={{ marginTop: 8 }}>
             <button disabled={!key.trim()} onClick={() => {
               aiStore.setKey(key.trim()); setKey(''); setChanging(false);
