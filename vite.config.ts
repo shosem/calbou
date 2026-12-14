@@ -36,7 +36,7 @@ export default defineConfig({
     cspPlugin(),
     VitePWA({
       registerType: 'autoUpdate',
-      includeAssets: ['apple-touch-icon.png'],
+      includeAssets: ['apple-touch-icon.png', 'favicon.svg', 'favicon.ico'],
       manifest: {
         name: '筋トレ栄養管理',
         short_name: '栄養管理',
@@ -45,15 +45,17 @@ export default defineConfig({
         start_url: './',
         scope: './',
         background_color: '#ffffff',
-        theme_color: '#16a34a',
+        theme_color: '#177245',
         icons: [
-          { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
-          { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+          { src: 'icon-192.png', sizes: '192x192', type: 'image/png', purpose: 'any' },
+          { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'any' },
+          { src: 'icon-maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
         ],
       },
       // キャッシュ対象はアプリ本体のみ(外部APIと画像は対象外)
       workbox: {
         globPatterns: ['**/*.{html,js,css,png,svg,webmanifest}'],
+        globIgnores: ['ogp.png', 'favicon-*.png'], // Xのクローラー用・予備。端末にはキャッシュしない
         navigateFallback: 'index.html',
         runtimeCaching: [],
       },
